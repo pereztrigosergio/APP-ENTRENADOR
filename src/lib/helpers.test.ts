@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { normalizePublicId, friendlyError, ageFromBirthDate, parseReps, describeItem, firstNumber, buildSetRows, toUi, fromUi, pickLast, describeLast, type HistoryRow } from './helpers'
+import { normalizePublicId, friendlyError, ageFromBirthDate, parseReps, describeItem, firstNumber, buildSetRows, toUi, fromUi, pickLast, describeLast, diffLabels, monthGrid, weekRange, sessionDay, dateKey, groupLabel, type HistoryRow } from './helpers'
 
 describe('normalizePublicId', () => {
   it('acepta con o sin # y en minúsculas', () => {
@@ -106,5 +106,40 @@ describe('última vez', () => {
   it('describeLast', () => {
     expect(describeLast({ reps: 8, weight: 60 })).toBe('8 × 60 kg')
     expect(describeLast(undefined)).toBe('—')
+  })
+})
+
+describe('progreso del cliente', () => {
+  const base = { done: true, prescribed_reps: '8-10', prescribed_weight: 60, reps_done: 9, weight_done: 60 }
+  it('sin diferencias dentro de la pauta', () => {
+    expect(diffLabels(base)).toEqual([])
+  })
+  it('detecta más kilos y menos repeticiones', () => {
+    expect(diffLabels({ ...base, weight_done: 62.5 })).toEqual([{ text: '+2,5 kg', kind: 'more' }])
+    expect(diffLabels({ ...base, reps_done: 7 })).toEqual([{ text: '−1 rep', kind: 'less' }])
+    expect(diffLabels({ ...base, reps_done: 12 })).toEqual([{ text: '+2 reps', kind: 'more' }])
+  })
+  it('ignora series no hechas y extras', () => {
+    expect(diffLabels({ ...base, done: false })).toEqual([])
+    expect(diffLabels({ ...base, prescribed_reps: null })).toEqual([])
+  })
+  it('monthGrid empieza en lunes (noviembre 2026 empieza en domingo)', () => {
+    const g = monthGrid(2026, 10)
+    expect(g.slice(0, 6)).toEqual([null, null, null, null, null, null])
+    expect(g[6]).toBe(1)
+    expect(g).toHaveLength(36)
+  })
+  it('weekRange va de lunes a lunes', () => {
+    const [a, b] = weekRange(new Date(2026, 10, 25))
+    expect(dateKey(a)).toBe('2026-11-23')
+    expect(dateKey(b)).toBe('2026-11-30')
+  })
+  it('sessionDay usa la fecha de terminada y, si no, la elegida', () => {
+    expect(sessionDay({ completed_at: null, scheduled_date: '2026-11-27' })).toBe('2026-11-27')
+    expect(sessionDay({ completed_at: new Date(2026, 10, 23, 18, 0).toISOString(), scheduled_date: '2026-11-22' })).toBe('2026-11-23')
+  })
+  it('groupLabel', () => {
+    expect(groupLabel('triceps')).toBe('Tríceps')
+    expect(groupLabel('sin_grupo')).toBe('Sin grupo')
   })
 })

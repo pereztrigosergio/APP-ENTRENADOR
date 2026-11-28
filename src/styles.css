@@ -156,3 +156,44 @@ select { font: inherit; padding: 12px; border: 1.5px solid var(--line); border-r
 .set.done .chk { background: var(--brand); color: var(--brand-ink); }
 .hintline { margin: 4px 16px 0; font-size: 0.75rem; color: var(--muted); }
 .addset { display: block; width: calc(100% - 32px); height: 44px; margin: 8px 16px 8px; border: 0; border-radius: 8px; background: var(--soft); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+
+/* ---------- Progreso del cliente (entrenador) ---------- */
+.grpsel { margin-top: 4px; height: 36px; padding: 0 8px; font-size: 0.85rem; border-radius: 8px; border: 0; background: var(--soft); color: var(--ink); }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.stat { padding: 10px 12px; border-radius: 10px; background: var(--soft); }
+.stat small { display: block; font-size: 0.75rem; color: var(--muted); }
+.stat b { font-size: 1.05rem; }
+.calhead { display: flex; align-items: center; justify-content: space-between; }
+.calhead h2 { font-size: 1rem; margin: 0; }
+.calgrid { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; }
+.calgrid .dow { font-size: 0.75rem; color: var(--muted); padding: 4px 0; }
+.cal { height: 40px; display: grid; place-items: center; border: 0; background: none; padding: 0; font: inherit; color: var(--ink); }
+.cal span { width: 36px; height: 36px; box-sizing: border-box; border-radius: 50%; display: grid; place-items: center; font-size: 0.875rem; }
+button.cal { cursor: pointer; }
+.cal.done span { background: var(--brand); color: var(--brand-ink); font-weight: 700; }
+.cal.plan span { border: 2px solid var(--brand); color: var(--brand); font-weight: 600; }
+.cal.today span { border: 2px solid var(--brand); background: var(--warm); color: var(--warm-ink); font-weight: 700; }
+.cal.sel span { outline: 2px solid var(--ink); outline-offset: 1px; }
+.legend { display: flex; gap: 16px; font-size: 0.75rem; color: var(--muted); padding: 6px 0 4px; }
+.sec-title { font-size: 0.8rem; font-weight: 600; color: var(--muted); letter-spacing: 0.03em; margin: 20px 0 6px; }
+.listbtn { width: calc(100% + 40px); border-left: 0; border-right: 0; border-top: 0; background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.seg { display: inline-flex; background: var(--soft); border-radius: 8px; padding: 2px; margin-bottom: 4px; }
+.seg button { height: 36px; padding: 0 16px; border: 0; border-radius: 6px; background: none; font: inherit; color: var(--muted); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--bg); color: var(--ink); font-weight: 600; }
+.volrow { display: grid; grid-template-columns: 96px 1fr 32px; gap: 10px; align-items: center; min-height: 36px; }
+.vollabel { font-size: 0.9rem; }
+.bartrack { height: 8px; border-radius: 4px; background: var(--soft); display: block; }
+.bar { display: block; height: 8px; border-radius: 4px; background: var(--brand); }
+.volnum { font-weight: 700; text-align: right; }
+.feelcard { margin: 0 0 12px; padding: 12px; border-radius: 10px; background: var(--soft); }
+.feelcard small { font-size: 0.7rem; letter-spacing: 0.04em; color: var(--muted); }
+.feelcard p { margin: 4px 0 0; font-size: 0.9rem; }
+.feelrow { display: flex; align-items: center; gap: 10px; }
+.dots i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--line); margin-right: 4px; }
+.dots i.on { background: var(--brand); }
+.dset { display: grid; grid-template-columns: 36px 1fr 1.3fr; gap: 8px; align-items: center; min-height: 44px; padding: 0 16px; }
+.dhead { min-height: 0; padding-top: 6px; padding-bottom: 6px; font-size: 0.68rem; letter-spacing: 0.04em; color: var(--muted); }
+.doneval { font-weight: 600; }
+.diff-more { color: var(--brand); font-size: 0.8rem; }
+.diff-less { color: var(--warm-ink); font-size: 0.8rem; }
+.pr { padding: 2px 8px; border-radius: 6px; background: var(--warm); color: var(--warm-ink); font-size: 0.75rem; font-weight: 600; }

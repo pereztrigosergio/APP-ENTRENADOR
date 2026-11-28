@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { createExercise, deleteExercise, listExercises } from '../lib/api'
+import { createExercise, deleteExercise, listExercises, setExerciseGroup } from '../lib/api'
 import { MUSCLE_GROUPS, type Exercise } from '../lib/helpers'
 import ConfirmDialog, { type Ask } from '../components/ConfirmDialog'
 
@@ -26,6 +26,11 @@ export default function ExercisesScreen() {
     } catch (err) {
       setError((err as Error).message === 'Eso ya existe' ? 'Ya tienes un ejercicio con ese nombre' : (err as Error).message)
     }
+  }
+
+  async function changeGroup(x: Exercise, value: string) {
+    setError(null)
+    try { await setExerciseGroup(x.id, value || null); await load() } catch (e) { setError((e as Error).message) }
   }
 
   async function confirm() {
@@ -60,7 +65,10 @@ export default function ExercisesScreen() {
           <div className="card row" key={x.id}>
             <div>
               <p className="card-main">{x.name}</p>
-              {x.muscle_group && <p className="muted small-text">{MUSCLE_GROUPS[x.muscle_group]}</p>}
+              <select className="grpsel" aria-label={'Grupo muscular de ' + x.name} value={x.muscle_group ?? ''} onChange={e => changeGroup(x, e.target.value)}>
+                <option value="">Sin grupo</option>
+                {Object.entries(MUSCLE_GROUPS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+              </select>
             </div>
             <button className="small danger" onClick={() => setAsk({
               title: '¿Borrar ejercicio?',

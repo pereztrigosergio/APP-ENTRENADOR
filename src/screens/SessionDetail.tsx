@@ -1,0 +1,82 @@
+import { useEffect, useState } from 'react'
+import { clientSessionSets } from '../lib/api'
+import { diffLabels, FEELINGS, formatDay, formatKg, sessionDay, type DetailSet, type SessionRow } from '../lib/helpers'
+
+const Chevron = ({ up }: { up: boolean }) => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={up ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'} /></svg>
+)
+
+export default function SessionDetail({ row, client, onBack }: { row: SessionRow; client: { name: string }; onBack: () => void }) {
+  const [sets, setSets] = useState<DetailSet[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [open, setOpen] = useState<string[]>([])
+
+  useEffect(() => {
+    clientSessionSets(row.log_id)
+      .then(r => { setSets(r); if (r[0]) setOpen([r[0].item_id]) })
+      .catch(e => setError((e as Error).message))
+  }, [row.log_id])
+
+  const k = sessionDay(row)
+  const feeling = FEELINGS.find(f => f[0] === row.feeling)
+  const items = sets ? Array.from(new Set(sets.map(s => s.item_id))) : []
+
+  return (
+    <>
+      <button className="link back" onClick={onBack}>← Progreso</button>
+      <h1 className="brand" style={{ fontSize: '1.4rem' }}>{row.title}</h1>
+      <p className="lead">{client.name}{k ? ' · ' + formatDay(k) : ''}</p>
+      {error && <p className="msg error" role="alert">{error}</p>}
+
+      {row.status === 'done' && feeling && (
+        <div className="feelcard">
+          <small>SENSACIÓN</small>
+          <div className="feelrow"><b>{feeling[2]}</b><span className="dots">{[1, 2, 3, 4, 5].map(n => <i key={n} className={n <= feeling[0] ? 'on' : ''} />)}</span></div>
+          {row.feeling_note && <p>{row.feeling_note}</p>}
+        </div>
+      )}
+      {row.status !== 'done' && <p className="hint">Esta sesión aún no está terminada.</p>}
+      {sets && sets.length === 0 && <p className="hint">El cliente todavía no ha empezado esta sesión.</p>}
+
+      {items.map(id => {
+        const rows = sets!.filter(s => s.item_id === id)
+        const head = rows[0]
+        const isOpen = open.includes(id)
+        const done = rows.filter(r => r.done).length
+        const pr = rows.filter(r => r.is_pr && r.weight_done !== null).reduce((a, r) => Math.max(a, r.weight_done ?? 0), 0)
+        return (
+          <section className="ex" style={{ margin: '0 -20px' }} key={id}>
+            <button className="ex-head" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? open.filter(x => x !== id) : [...open, id])}>
+              <span>
+                <span className="ex-name">{head.exercise_name}</span>
+                <span className="ex-meta">
+                  {head.is_variant ? 'Variante de ' + head.prescribed_exercise + ' · ' : ''}{done}/{rows.length} series
+                  {pr > 0 && <> · <span className="pr">Marca nueva: {formatKg(pr)} kg</span></>}
+                </span>
+              </span>
+              <Chevron up={isOpen} />
+            </button>
+            {isOpen && (
+              <div className="ex-body">
+                {head.note && <div className="ex-info"><div className="nota"><b>Tu nota · </b>{head.note}</div></div>}
+                <div className="dset dhead"><span>SERIE</span><span>PAUTA</span><span>HECHO</span></div>
+                {rows.map(r => (
+                  <div className="dset" key={r.set_number}>
+                    <span className="setn">{r.set_number}</span>
+                    <span className="last">{r.prescribed_reps === null ? 'Extra' : r.prescribed_reps + (r.prescribed_weight !== null ? ' × ' + formatKg(r.prescribed_weight) + ' kg' : '')}</span>
+                    {r.done ? (
+                      <span className="doneval">
+                        {r.reps_done ?? '–'}{r.weight_done !== null ? ' × ' + formatKg(r.weight_done) + ' kg' : ' reps'}{' '}
+                        {diffLabels(r).map(d => <small key={d.text} className={'diff-' + d.kind}>{d.text} </small>)}
+                      </span>
+                    ) : <span className="last">No hecha</span>}
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        )
+      })}
+    </>
+  )
+}

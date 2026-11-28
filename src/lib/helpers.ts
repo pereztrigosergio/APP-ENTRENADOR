@@ -64,14 +64,10 @@ export type Session = { id: string; position: number; title: string; program_ite
 export type Week = { id: string; week_number: number; visible: boolean; program_sessions: Session[] }
 
 export const MUSCLE_GROUPS: Record<string, string> = {
-  pierna: 'Pierna',
-  pecho: 'Pecho',
-  espalda: 'Espalda',
-  hombro: 'Hombro',
-  brazo: 'Brazo',
-  core: 'Core',
-  cuerpo: 'Cuerpo completo',
-  cardio: 'Cardio'
+  pecho: 'Pecho', espalda: 'Espalda', trapecio: 'Trapecio', hombros: 'Hombros',
+  biceps: 'Bíceps', triceps: 'Tríceps', antebrazo: 'Antebrazo',
+  cuadriceps: 'Cuádriceps', isquios: 'Isquios', gluteos: 'Glúteos', aductores: 'Aductores', gemelos: 'Gemelos',
+  core: 'Core', cardio: 'Cardio', cuerpo: 'Cuerpo completo'
 }
 
 /** Repeticiones: «8» o un rango «8-10». Devuelve el texto limpio o null si no es válido. */
@@ -230,4 +226,89 @@ export function ageFromBirthDate(birth: string, today: Date): number {
   let age = today.getFullYear() - y
   if (today.getMonth() + 1 < m || (today.getMonth() + 1 === m && today.getDate() < d)) age--
   return age
+}
+
+// ---------- Progreso del cliente (vista del entrenador) ----------
+export type SessionRow = {
+  log_id: string
+  session_id: string
+  title: string
+  week_number: number
+  scheduled_date: string | null
+  status: 'planned' | 'done'
+  feeling: number | null
+  feeling_note: string | null
+  completed_at: string | null
+  sets_total: number
+  sets_done: number
+}
+
+export type DetailSet = {
+  item_id: string
+  item_position: number
+  prescribed_exercise: string
+  note: string | null
+  exercise_id: string
+  exercise_name: string
+  is_variant: boolean
+  muscle_group: string | null
+  set_number: number
+  prescribed_reps: string | null
+  prescribed_weight: number | null
+  reps_done: number | null
+  weight_done: number | null
+  done: boolean
+  is_pr: boolean
+}
+
+export type VolumeRow = { muscle_group: string; sets_done: number; tonnage: number }
+
+export const groupLabel = (g: string): string => (g === 'sin_grupo' ? 'Sin grupo' : (MUSCLE_GROUPS[g] ?? g))
+
+export const formatKg = (n: number): string => String(Math.round(n * 100) / 100).replace('.', ',')
+
+export function dateKey(d: Date): string {
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
+}
+
+/** Día (YYYY-MM-DD, hora local) en el que cuenta una sesión: cuándo se terminó o, si no, el día elegido. */
+export function sessionDay(s: { completed_at: string | null; scheduled_date: string | null }): string | null {
+  return s.completed_at ? dateKey(new Date(s.completed_at)) : s.scheduled_date
+}
+
+/** Semana de lunes a domingo que contiene la fecha: [lunes, lunes siguiente). */
+export function weekRange(d: Date): [Date, Date] {
+  const start = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7))
+  return [start, new Date(start.getFullYear(), start.getMonth(), start.getDate() + 7)]
+}
+
+export function monthRange(d: Date): [Date, Date] {
+  return [new Date(d.getFullYear(), d.getMonth(), 1), new Date(d.getFullYear(), d.getMonth() + 1, 1)]
+}
+
+/** Casillas de un mes empezando en lunes: null = hueco, número = día. */
+export function monthGrid(year: number, month: number): (number | null)[] {
+  const lead = (new Date(year, month, 1).getDay() + 6) % 7
+  const days = new Date(year, month + 1, 0).getDate()
+  return [...Array<null>(lead).fill(null), ...Array.from({ length: days }, (_, i) => i + 1)]
+}
+
+export type Diff = { text: string; kind: 'more' | 'less' }
+
+/** Diferencias de una serie respecto a la pauta (kilos y repeticiones fuera de rango). */
+export function diffLabels(s: Pick<DetailSet, 'done' | 'prescribed_reps' | 'prescribed_weight' | 'reps_done' | 'weight_done'>): Diff[] {
+  if (!s.done || s.prescribed_reps === null) return []
+  const out: Diff[] = []
+  if (s.prescribed_weight !== null && s.weight_done !== null && s.weight_done !== s.prescribed_weight) {
+    const d = s.weight_done - s.prescribed_weight
+    out.push({ text: (d > 0 ? '+' : '−') + formatKg(Math.abs(d)) + ' kg', kind: d > 0 ? 'more' : 'less' })
+  }
+  if (s.reps_done !== null) {
+    const [a, b] = s.prescribed_reps.split('-').map(Number)
+    const max = b ?? a
+    const word = (n: number) => (n === 1 ? ' rep' : ' reps')
+    if (s.reps_done < a) out.push({ text: '−' + (a - s.reps_done) + word(a - s.reps_done), kind: 'less' })
+    else if (s.reps_done > max) out.push({ text: '+' + (s.reps_done - max) + word(s.reps_done - max), kind: 'more' })
+  }
+  return out
 }

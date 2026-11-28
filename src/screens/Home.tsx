@@ -4,7 +4,7 @@ import ProfileScreen from './ProfileScreen'
 import ClientsScreen from './ClientsScreen'
 import MyDataScreen from './MyDataScreen'
 import ExercisesScreen from './ExercisesScreen'
-import ProgramScreen from './ProgramScreen'
+import ClientScreen from './ClientScreen'
 import TrainingScreen from './TrainingScreen'
 
 type Tab = 'inicio' | 'datos' | 'clientes' | 'ejercicios' | 'entrenos'
@@ -44,7 +44,7 @@ export default function Home({ userId }: { userId: string }) {
       <main className="screen with-tabs">
         {active === 'inicio' && <ProfileScreen profile={profile} />}
         {active === 'clientes' && !program && <ClientsScreen onProgram={setProgram} />}
-        {active === 'clientes' && program && <ProgramScreen client={program} onBack={() => setProgram(null)} />}
+        {active === 'clientes' && program && <ClientScreen client={program} onBack={() => setProgram(null)} />}
         {active === 'ejercicios' && <ExercisesScreen />}
         {active === 'entrenos' && <TrainingScreen />}
         {active === 'datos' && <MyDataScreen userId={profile.id} />}

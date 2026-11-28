@@ -9,7 +9,7 @@ import ItemForm from './ItemForm'
 
 type Editing = { sessionId: string; item: Item | null } | null
 
-export default function ProgramScreen({ client, onBack }: { client: { id: string; name: string }; onBack: () => void }) {
+export default function ProgramScreen({ client, onBack, embedded = false }: { client: { id: string; name: string }; onBack: () => void; embedded?: boolean }) {
   const [weeks, setWeeks] = useState<Week[] | null>(null)
   const [exercises, setExercises] = useState<Exercise[]>([])
   const [selected, setSelected] = useState<string | null>(null)
@@ -60,9 +60,13 @@ export default function ProgramScreen({ client, onBack }: { client: { id: string
 
   return (
     <>
-      <button className="link back" onClick={onBack}>← Clientes</button>
-      <h1 className="brand">{client.name}</h1>
-      <p className="lead">Programa de entrenamiento</p>
+      {!embedded && (
+        <>
+          <button className="link back" onClick={onBack}>← Clientes</button>
+          <h1 className="brand">{client.name}</h1>
+          <p className="lead">Programa de entrenamiento</p>
+        </>
+      )}
 
       <div className="weekbar">
         {weeks.map(w => (
@@ -128,7 +132,7 @@ export default function ProgramScreen({ client, onBack }: { client: { id: string
                 editing?.item?.id === i.id ? (
                   <ItemForm key={i.id} exercises={exercises} initial={i}
                     onCancel={() => setEditing(null)}
-                    onCreateExercise={n => createExercise(n, null)}
+                    onCreateExercise={(n, g) => createExercise(n, g)}
                     onSave={async input => { await saveItem(s.id, i.position, input, i); setEditing(null); await reload() }} />
                 ) : (
                   <div className="item" key={i.id}>
@@ -154,7 +158,7 @@ export default function ProgramScreen({ client, onBack }: { client: { id: string
               {editing && editing.sessionId === s.id && editing.item === null ? (
                 <ItemForm exercises={exercises} initial={null}
                   onCancel={() => setEditing(null)}
-                  onCreateExercise={n => createExercise(n, null)}
+                  onCreateExercise={(n, g) => createExercise(n, g)}
                   onSave={async input => {
                     const pos = (s.program_items[s.program_items.length - 1]?.position ?? 0) + 1
                     await saveItem(s.id, pos, input, null)

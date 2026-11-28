@@ -29,7 +29,7 @@ export async function saveDetails(d: Details): Promise<void> {
 }
 
 // ---------- Ejercicios y programación (entrenador) ----------
-import type { Exercise, Item, Week, ProgWeek, SessionLog, SetRow, HistoryRow } from './helpers'
+import type { Exercise, Item, Week, ProgWeek, SessionLog, SetRow, HistoryRow, SessionRow, DetailSet, VolumeRow } from './helpers'
 
 type Res<T> = { data: T | null; error: { message: string } | null }
 
@@ -166,3 +166,12 @@ export async function loadHistory(exerciseIds: string[]): Promise<HistoryRow[]> 
     }
   })
 }
+
+export const setExerciseGroup = (id: string, group: string | null) =>
+  done(supabase.from('exercises').update({ muscle_group: group }).eq('id', id))
+
+// ---------- Entrenador: progreso del cliente ----------
+export const clientSessions = (clientId: string) => rpc<SessionRow[]>('client_sessions', { p_client: clientId })
+export const clientSessionSets = (logId: string) => rpc<DetailSet[]>('client_session_sets', { p_log: logId })
+export const clientVolume = (clientId: string, from: Date, to: Date) =>
+  rpc<VolumeRow[]>('client_volume', { p_client: clientId, p_from: from.toISOString(), p_to: to.toISOString() })

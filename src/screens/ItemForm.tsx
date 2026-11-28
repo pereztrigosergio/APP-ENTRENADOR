@@ -1,18 +1,19 @@
 import { useState } from 'react'
-import { parseReps, type Exercise, type Item } from '../lib/helpers'
+import { MUSCLE_GROUPS, parseReps, type Exercise, type Item } from '../lib/helpers'
 import type { ItemInput } from '../lib/api'
 
 type Props = {
   exercises: Exercise[]
   initial: Item | null
   onSave: (input: ItemInput) => Promise<void>
-  onCreateExercise: (name: string) => Promise<Exercise>
+  onCreateExercise: (name: string, group: string | null) => Promise<Exercise>
   onCancel: () => void
 }
 
 export default function ItemForm({ exercises, initial, onSave, onCreateExercise, onCancel }: Props) {
   const [exerciseId, setExerciseId] = useState(initial?.exercise_id ?? '')
   const [newName, setNewName] = useState('')
+  const [newGroup, setNewGroup] = useState('')
   const [sets, setSets] = useState(String(initial?.sets ?? 4))
   const [reps, setReps] = useState(initial?.reps ?? '8')
   const [weight, setWeight] = useState(initial?.weight_kg !== null && initial?.weight_kg !== undefined ? String(initial.weight_kg) : '')
@@ -36,7 +37,7 @@ export default function ItemForm({ exercises, initial, onSave, onCreateExercise,
       let id = exerciseId
       if (newName.trim() !== '') {
         const found = exercises.find(x => x.name.toLowerCase() === newName.trim().toLowerCase())
-        id = found ? found.id : (await onCreateExercise(newName)).id
+        id = found ? found.id : (await onCreateExercise(newName, newGroup || null)).id
       }
       await onSave({
         exercise_id: id,
@@ -65,6 +66,14 @@ export default function ItemForm({ exercises, initial, onSave, onCreateExercise,
       <label>…o escribe uno nuevo
         <input value={newName} onChange={e => setNewName(e.target.value)} autoComplete="off" />
       </label>
+      {newName.trim() !== '' && (
+        <label>Grupo muscular del ejercicio nuevo
+          <select value={newGroup} onChange={e => setNewGroup(e.target.value)}>
+            <option value="">Sin grupo</option>
+            {Object.entries(MUSCLE_GROUPS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+          </select>
+        </label>
+      )}
       <div className="trio">
         <label>Series<input inputMode="numeric" value={sets} onChange={e => setSets(e.target.value)} /></label>
         <label>Repeticiones<input value={reps} onChange={e => setReps(e.target.value)} placeholder="8 o 8-10" /></label>
