@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { clientSessionSets } from '../lib/api'
+import { useBackNav } from '../lib/useBackNav'
 import { diffLabels, FEELINGS, formatDay, formatKg, sessionDay, type DetailSet, type SessionRow } from '../lib/helpers'
 
 const Chevron = ({ up }: { up: boolean }) => (
@@ -10,9 +11,10 @@ export default function SessionDetail({ row, client, onBack }: { row: SessionRow
   const [sets, setSets] = useState<DetailSet[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [open, setOpen] = useState<string[]>([])
+  useBackNav(onBack)
 
   useEffect(() => {
-    clientSessionSets(row.log_id)
+    clientSessionSets(row.log_id as string)
       .then(r => { setSets(r); if (r[0]) setOpen([r[0].item_id]) })
       .catch(e => setError((e as Error).message))
   }, [row.log_id])
@@ -30,7 +32,7 @@ export default function SessionDetail({ row, client, onBack }: { row: SessionRow
 
       {row.status === 'done' && feeling && (
         <div className="feelcard">
-          <small>SENSACIÓN</small>
+          <small>SENSACIÓN DEL CLIENTE</small>
           <div className="feelrow"><b>{feeling[2]}</b><span className="dots">{[1, 2, 3, 4, 5].map(n => <i key={n} className={n <= feeling[0] ? 'on' : ''} />)}</span></div>
           {row.feeling_note && <p>{row.feeling_note}</p>}
         </div>

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { normalizePublicId, friendlyError, ageFromBirthDate, parseReps, describeItem, firstNumber, buildSetRows, toUi, fromUi, pickLast, describeLast, diffLabels, monthGrid, weekRange, sessionDay, dateKey, groupLabel, formatSets, fold, type HistoryRow } from './helpers'
+import { normalizePublicId, friendlyError, ageFromBirthDate, parseReps, describeItem, firstNumber, buildSetRows, toUi, fromUi, pickLast, describeLast, diffLabels, monthGrid, weekRange, sessionDay, dateKey, groupLabel, formatSets, fold, groupByWeek, sessionStatusLabel, type HistoryRow, type SessionRow } from './helpers'
 
 describe('normalizePublicId', () => {
   it('acepta con o sin # y en minúsculas', () => {
@@ -151,5 +151,23 @@ describe('formato de series y búsqueda', () => {
   })
   it('fold quita tildes y mayúsculas', () => {
     expect(fold('Sentadilla Búlgara')).toBe('sentadilla bulgara')
+  })
+})
+
+describe('registro por semanas', () => {
+  const r = (week: number, pos: number, status: SessionRow['status'], done = 0): SessionRow => ({
+    log_id: null, session_id: 's' + week + pos, week_id: 'w' + week, week_number: week, session_position: pos, title: 'S' + pos,
+    scheduled_date: null, status, feeling: null, feeling_note: null, completed_at: null, sets_total: 10, sets_done: done
+  })
+  it('agrupa por semana ordenando semanas y sesiones', () => {
+    const g = groupByWeek([r(2, 2, 'new'), r(1, 1, 'done'), r(2, 1, 'planned', 3)])
+    expect(g.map(x => x.week_number)).toEqual([1, 2])
+    expect(g[1].sessions.map(x => x.session_position)).toEqual([1, 2])
+  })
+  it('etiquetas de estado', () => {
+    expect(sessionStatusLabel(r(1, 1, 'done'))).toBe('Hecha')
+    expect(sessionStatusLabel(r(1, 1, 'planned', 3))).toBe('Empezada')
+    expect(sessionStatusLabel(r(1, 1, 'planned', 0))).toBe('Planificada')
+    expect(sessionStatusLabel(r(1, 1, 'new'))).toBe('Sin empezar')
   })
 })

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useBackNav } from '../lib/useBackNav'
 import { deleteSetLog, loadHistory, loadSetLogs, saveSetLogs, upsertLog } from '../lib/api'
 import {
   buildSetRows, describeLast, FEELINGS, fromUi, pickLast, toUi, todayIso,
@@ -25,6 +26,7 @@ export default function SessionScreen({ session, log: initialLog, onBack }: { se
   const [feeling, setFeeling] = useState<number | null>(initialLog?.feeling ?? null)
   const [feelingNote, setFeelingNote] = useState(initialLog?.feeling_note ?? '')
 
+  useBackNav(() => { void goBack() })
   const fail = (e: unknown) => setMsg({ kind: 'error', text: (e as Error).message })
   const toRows = (saved: Awaited<ReturnType<typeof loadSetLogs>>): Row[] => saved.map(x => ({ ...toUi(x), id: x.id }))
 

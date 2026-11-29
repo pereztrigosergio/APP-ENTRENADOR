@@ -57,7 +57,7 @@ export async function createExercise(name: string, muscleGroup: string | null, s
 export const addExercises = (rows: { name: string; muscle_group: string; secondary_groups: string[] }[]) =>
   done(supabase.from('exercises').insert(rows))
 
-export const updateExercise = (id: string, patch: { muscle_group: string | null; secondary_groups: string[] }) =>
+export const updateExercise = (id: string, patch: { name?: string; muscle_group?: string | null; secondary_groups?: string[] }) =>
   done(supabase.from('exercises').update(patch).eq('id', id))
 
 export const deleteExercise = (id: string) => done(supabase.from('exercises').delete().eq('id', id))
@@ -179,3 +179,6 @@ export const clientSessions = (clientId: string) => rpc<SessionRow[]>('client_se
 export const clientSessionSets = (logId: string) => rpc<DetailSet[]>('client_session_sets', { p_log: logId })
 export const clientVolume = (clientId: string, from: Date, to: Date) =>
   rpc<VolumeRow[]>('client_volume', { p_client: clientId, p_from: from.toISOString(), p_to: to.toISOString() })
+
+export const clientWeekVolume = (clientId: string, weekId: string) =>
+  rpc<VolumeRow[]>('client_week_volume', { p_client: clientId, p_week: weekId })

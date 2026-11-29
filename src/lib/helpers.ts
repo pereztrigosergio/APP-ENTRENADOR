@@ -6,7 +6,7 @@ export type ClientRow = {
   status: 'pending' | 'accepted'
   birth_date: string | null
   height_cm: number | null
-  goal: string | null
+  goals: string[] | null
   experience: string | null
   injuries: string | null
 }
@@ -17,7 +17,7 @@ export type Details = {
   user_id: string
   birth_date: string | null
   height_cm: number | null
-  goal: string | null
+  goals: string[]
   experience: string | null
   injuries: string | null
   share_birth_date: boolean
@@ -64,9 +64,9 @@ export type Session = { id: string; position: number; title: string; program_ite
 export type Week = { id: string; week_number: number; visible: boolean; program_sessions: Session[] }
 
 export const MUSCLE_GROUPS: Record<string, string> = {
-  pecho: 'Pecho', espalda: 'Espalda', lumbares: 'Lumbares', trapecio: 'Trapecio', hombros: 'Hombros',
-  biceps: 'Bíceps', triceps: 'Tríceps', antebrazo: 'Antebrazo',
-  cuadriceps: 'Cuádriceps', isquios: 'Isquios', gluteos: 'Glúteos', aductores: 'Aductores', gemelos: 'Gemelos',
+  pecho: 'Pecho', dorsales: 'Dorsales', espalda_alta: 'Espalda alta', trapecio: 'Trapecios', lumbares: 'Lumbares',
+  hombros: 'Hombros', biceps: 'Bíceps', triceps: 'Tríceps', antebrazo: 'Antebrazo',
+  cuadriceps: 'Cuádriceps', isquios: 'Isquiotibiales', gluteos: 'Glúteos', aductores: 'Aductores', gemelos: 'Gemelos',
   core: 'Core', cardio: 'Cardio', cuerpo: 'Cuerpo completo'
 }
 
@@ -230,17 +230,40 @@ export function ageFromBirthDate(birth: string, today: Date): number {
 
 // ---------- Progreso del cliente (vista del entrenador) ----------
 export type SessionRow = {
-  log_id: string
+  log_id: string | null
   session_id: string
-  title: string
+  week_id: string
   week_number: number
+  session_position: number
+  title: string
   scheduled_date: string | null
-  status: 'planned' | 'done'
+  status: 'new' | 'planned' | 'done'
   feeling: number | null
   feeling_note: string | null
   completed_at: string | null
   sets_total: number
   sets_done: number
+}
+
+export type WeekGroup = { week_id: string; week_number: number; sessions: SessionRow[] }
+
+/** Agrupa las sesiones por semana del programa (de la 1 en adelante), con sus sesiones en orden. */
+export function groupByWeek(rows: SessionRow[]): WeekGroup[] {
+  const map = new Map<string, WeekGroup>()
+  for (const r of rows) {
+    const g = map.get(r.week_id) ?? { week_id: r.week_id, week_number: r.week_number, sessions: [] }
+    g.sessions.push(r)
+    map.set(r.week_id, g)
+  }
+  return [...map.values()]
+    .sort((a, b) => a.week_number - b.week_number)
+    .map(g => ({ ...g, sessions: [...g.sessions].sort((a, b) => a.session_position - b.session_position) }))
+}
+
+export function sessionStatusLabel(s: Pick<SessionRow, 'status' | 'sets_done'>): string {
+  if (s.status === 'done') return 'Hecha'
+  if (s.status === 'planned') return s.sets_done > 0 ? 'Empezada' : 'Planificada'
+  return 'Sin empezar'
 }
 
 export type DetailSet = {

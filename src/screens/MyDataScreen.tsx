@@ -12,6 +12,17 @@ function Choices({ options, value, onChange }: { options: Record<string, string>
   )
 }
 
+function MultiChoices({ options, value, onChange }: { options: Record<string, string>; value: string[]; onChange: (v: string[]) => void }) {
+  return (
+    <div className="choices">
+      {Object.entries(options).map(([key, label]) => (
+        <button type="button" key={key} aria-pressed={value.includes(key)}
+          onClick={() => onChange(value.includes(key) ? value.filter(x => x !== key) : [...value, key])}>{label}</button>
+      ))}
+    </div>
+  )
+}
+
 function Share({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
   return (
     <label className="share">
@@ -29,7 +40,7 @@ export default function MyDataScreen({ userId }: { userId: string }) {
   useEffect(() => {
     loadDetails(userId)
       .then(found => setD(found ?? {
-        user_id: userId, birth_date: null, height_cm: null, goal: null, experience: null, injuries: null,
+        user_id: userId, birth_date: null, height_cm: null, goals: [], experience: null, injuries: null,
         share_birth_date: false, share_height: false, share_goal: false, share_experience: false, share_injuries: false
       }))
       .catch(e => setMsg({ kind: 'error', text: (e as Error).message }))
@@ -79,8 +90,8 @@ export default function MyDataScreen({ userId }: { userId: string }) {
       </section>
 
       <section className="field">
-        <p className="label">Objetivo</p>
-        <Choices options={GOALS} value={d.goal} onChange={v => set('goal', v)} />
+        <p className="label">Objetivos (puedes elegir varios)</p>
+        <MultiChoices options={GOALS} value={d.goals} onChange={v => set('goals', v)} />
         <Share checked={d.share_goal} onChange={v => set('share_goal', v)} />
       </section>
 

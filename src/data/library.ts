@@ -1,5 +1,7 @@
-// Biblioteca básica: [nombre, grupo principal, grupos secundarios]
-export const LIBRARY: [string, string, string[]][] = [
+import { fold } from '../lib/helpers'
+
+// Biblioteca básica: [nombre, grupo principal, grupos secundarios, nombre anterior (para renombrar)]
+export const LIBRARY: [string, string, string[], string?][] = [
   // Pecho
   ['Press de banca con barra', 'pecho', ['triceps', 'hombros']],
   ['Press de banca inclinado con barra', 'pecho', ['hombros', 'triceps']],
@@ -12,28 +14,38 @@ export const LIBRARY: [string, string, string[]][] = [
   ['Aperturas en máquina (peck deck)', 'pecho', ['hombros']],
   ['Fondos en paralelas (pecho)', 'pecho', ['triceps', 'hombros']],
   ['Flexiones', 'pecho', ['triceps', 'hombros', 'core']],
-  ['Pullover con mancuerna', 'pecho', ['espalda', 'triceps']],
-  // Espalda
-  ['Dominadas', 'espalda', ['biceps', 'antebrazo']],
-  ['Dominadas supinas', 'espalda', ['biceps']],
-  ['Jalón al pecho', 'espalda', ['biceps']],
-  ['Jalón con agarre neutro', 'espalda', ['biceps']],
-  ['Remo con barra', 'espalda', ['biceps', 'lumbares', 'trapecio']],
-  ['Remo Pendlay', 'espalda', ['biceps', 'lumbares']],
-  ['Remo con mancuerna a una mano', 'espalda', ['biceps', 'trapecio']],
-  ['Remo en polea baja', 'espalda', ['biceps', 'trapecio']],
-  ['Remo en máquina', 'espalda', ['biceps', 'trapecio']],
-  ['Remo en barra T', 'espalda', ['biceps', 'trapecio']],
-  ['Pullover en polea', 'espalda', ['triceps']],
-  ['Peso muerto convencional', 'gluteos', ['isquios', 'lumbares', 'espalda', 'trapecio']],
-  ['Peso muerto sumo', 'gluteos', ['aductores', 'isquios', 'cuadriceps', 'lumbares']],
-  ['Peso muerto con barra hexagonal', 'cuadriceps', ['gluteos', 'isquios', 'trapecio']],
-  ['Buenos días', 'isquios', ['gluteos', 'lumbares']],
-  ['Hiperextensiones', 'lumbares', ['gluteos', 'isquios']],
-  ['Superman', 'lumbares', ['gluteos']],
-  // Trapecio
+  ['Pullover con mancuerna', 'pecho', ['dorsales', 'triceps']],
+  // Dorsales (codos pegados al cuerpo)
+  ['Dominadas', 'dorsales', ['espalda_alta', 'biceps']],
+  ['Dominadas supinas (codos pegados)', 'dorsales', ['biceps'], 'Dominadas supinas'],
+  ['Dominadas agarre neutro (codos pegados)', 'dorsales', ['biceps']],
+  ['Jalón al pecho', 'dorsales', ['espalda_alta', 'biceps']],
+  ['Jalón agarre cerrado (codos pegados)', 'dorsales', ['biceps'], 'Jalón con agarre neutro'],
+  ['Jalón supino (codos pegados)', 'dorsales', ['biceps']],
+  ['Remo en polea baja agarre neutro (codos pegados)', 'dorsales', ['biceps', 'espalda_alta'], 'Remo en polea baja'],
+  ['Remo con mancuerna a una mano (codo pegado)', 'dorsales', ['biceps', 'espalda_alta'], 'Remo con mancuerna a una mano'],
+  ['Remo con barra agarre supino (codos pegados)', 'dorsales', ['biceps', 'lumbares']],
+  ['Remo en máquina agarre neutro (codos pegados)', 'dorsales', ['biceps', 'espalda_alta']],
+  ['Pullover en polea', 'dorsales', ['triceps']],
+  // Espalda alta (codos a 45°)
+  ['Remo con barra (codos a 45°)', 'espalda_alta', ['dorsales', 'biceps', 'lumbares', 'trapecio'], 'Remo con barra'],
+  ['Remo Pendlay (codos a 45°)', 'espalda_alta', ['dorsales', 'biceps', 'lumbares'], 'Remo Pendlay'],
+  ['Remo en barra T (codos a 45°)', 'espalda_alta', ['dorsales', 'biceps', 'trapecio'], 'Remo en barra T'],
+  ['Remo en máquina (codos a 45°)', 'espalda_alta', ['dorsales', 'biceps', 'trapecio'], 'Remo en máquina'],
+  ['Remo en polea baja agarre ancho (codos a 45°)', 'espalda_alta', ['dorsales', 'biceps']],
+  ['Remo invertido (codos a 45°)', 'espalda_alta', ['dorsales', 'biceps']],
+  ['Remo con mancuernas inclinado (codos a 45°)', 'espalda_alta', ['dorsales', 'biceps', 'trapecio']],
+  ['Face pull', 'espalda_alta', ['hombros', 'trapecio']],
+  // Trapecios
   ['Encogimientos con barra', 'trapecio', ['antebrazo']],
   ['Encogimientos con mancuernas', 'trapecio', ['antebrazo']],
+  // Lumbares y cadena posterior
+  ['Hiperextensiones', 'lumbares', ['gluteos', 'isquios']],
+  ['Superman', 'lumbares', ['gluteos']],
+  ['Buenos días', 'isquios', ['gluteos', 'lumbares']],
+  ['Peso muerto convencional', 'gluteos', ['isquios', 'lumbares', 'espalda_alta', 'trapecio']],
+  ['Peso muerto sumo', 'gluteos', ['aductores', 'isquios', 'cuadriceps', 'lumbares']],
+  ['Peso muerto con barra hexagonal', 'cuadriceps', ['gluteos', 'isquios', 'trapecio']],
   // Hombros
   ['Press militar con barra', 'hombros', ['triceps', 'trapecio', 'core']],
   ['Press militar con mancuernas', 'hombros', ['triceps']],
@@ -42,9 +54,8 @@ export const LIBRARY: [string, string, string[]][] = [
   ['Elevaciones laterales con mancuernas', 'hombros', []],
   ['Elevaciones laterales en polea', 'hombros', []],
   ['Elevaciones frontales', 'hombros', ['pecho']],
-  ['Pájaros con mancuernas', 'hombros', ['espalda', 'trapecio']],
-  ['Pájaros en máquina', 'hombros', ['espalda', 'trapecio']],
-  ['Face pull', 'hombros', ['trapecio', 'espalda']],
+  ['Pájaros con mancuernas', 'hombros', ['espalda_alta', 'trapecio']],
+  ['Pájaros en máquina', 'hombros', ['espalda_alta', 'trapecio']],
   ['Remo al mentón', 'hombros', ['trapecio', 'biceps']],
   // Bíceps
   ['Curl con barra', 'biceps', ['antebrazo']],
@@ -78,7 +89,7 @@ export const LIBRARY: [string, string, string[]][] = [
   ['Zancadas con mancuernas', 'cuadriceps', ['gluteos']],
   ['Zancadas caminando', 'cuadriceps', ['gluteos']],
   ['Subida al cajón', 'cuadriceps', ['gluteos']],
-  // Isquios
+  // Isquiotibiales
   ['Curl femoral tumbado', 'isquios', ['gemelos']],
   ['Curl femoral sentado', 'isquios', ['gemelos']],
   ['Curl femoral de pie', 'isquios', []],
@@ -109,7 +120,7 @@ export const LIBRARY: [string, string, string[]][] = [
   ['Crunch en polea', 'core', []],
   ['Elevación de piernas colgado', 'core', ['antebrazo']],
   ['Elevación de piernas tumbado', 'core', []],
-  ['Rueda abdominal', 'core', ['hombros', 'espalda']],
+  ['Rueda abdominal', 'core', ['hombros', 'dorsales']],
   ['Russian twist', 'core', []],
   ['Bicicleta abdominal', 'core', []],
   ['Pallof press', 'core', []],
@@ -120,13 +131,13 @@ export const LIBRARY: [string, string, string[]][] = [
   ['Curl de muñeca inverso', 'antebrazo', []],
   ['Curl inverso con barra', 'antebrazo', ['biceps']],
   ['Paseo del granjero', 'antebrazo', ['trapecio', 'core']],
-  ['Colgarse de la barra', 'antebrazo', ['espalda']],
+  ['Colgarse de la barra', 'antebrazo', ['dorsales']],
   // Cardio
   ['Cinta de correr', 'cardio', []],
   ['Caminata', 'cardio', []],
   ['Bicicleta estática', 'cardio', ['cuadriceps']],
   ['Elíptica', 'cardio', []],
-  ['Remo ergómetro', 'cardio', ['espalda']],
+  ['Remo ergómetro', 'cardio', ['dorsales']],
   ['Comba', 'cardio', ['gemelos']],
   ['Escaladora', 'cardio', ['gluteos']],
   // Cuerpo completo
@@ -136,3 +147,20 @@ export const LIBRARY: [string, string, string[]][] = [
   ['Cargada de potencia', 'cuerpo', []],
   ['Arrancada', 'cuerpo', []]
 ]
+
+type ExerciseLike = { id: string; name: string; muscle_group: string | null; secondary_groups: string[] }
+type Fields = { name: string; muscle_group: string; secondary_groups: string[] }
+
+/** Qué hay que añadir y qué hay que actualizar (renombrar o cambiar grupos) para igualar la biblioteca. */
+export function planSync(list: ExerciseLike[]): { add: Fields[]; update: { id: string; patch: Fields }[] } {
+  const byName = new Map(list.map(x => [fold(x.name), x]))
+  const add: Fields[] = []
+  const update: { id: string; patch: Fields }[] = []
+  for (const [name, g, s, was] of LIBRARY) {
+    const patch = { name, muscle_group: g, secondary_groups: s }
+    const ex = byName.get(fold(name)) ?? (was ? byName.get(fold(was)) : undefined)
+    if (!ex) add.push(patch)
+    else if (ex.name !== name || ex.muscle_group !== g || ex.secondary_groups.join() !== s.join()) update.push({ id: ex.id, patch })
+  }
+  return { add, update }
+}

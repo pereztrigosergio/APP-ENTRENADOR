@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase, type Profile } from '../lib/supabase'
+import type { ClientRow } from '../lib/helpers'
 import ProfileScreen from './ProfileScreen'
 import ClientsScreen from './ClientsScreen'
 import MyDataScreen from './MyDataScreen'
@@ -7,13 +8,22 @@ import ExercisesScreen from './ExercisesScreen'
 import ClientScreen from './ClientScreen'
 import TrainingScreen from './TrainingScreen'
 
+const ICONS: Record<string, string> = {
+  clientes: 'M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M10 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM21 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
+  ejercicios: 'M6 6v12M18 6v12M3 9v6M21 9v6M6 12h12',
+  perfil: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1',
+  inicio: 'M3 11l9-8 9 8M5 10v10h14V10',
+  entrenos: 'M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM3 9h18M8 2v4M16 2v4',
+  datos: 'M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 8h8M8 12h8M8 16h5'
+}
+
 type Tab = 'inicio' | 'datos' | 'clientes' | 'ejercicios' | 'entrenos'
 
 export default function Home({ userId }: { userId: string }) {
   const [profile, setProfile] = useState<Profile | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [tab, setTab] = useState<Tab | null>(null)
-  const [program, setProgram] = useState<{ id: string; name: string } | null>(null)
+  const [program, setProgram] = useState<ClientRow | null>(null)
 
   useEffect(() => {
     supabase.from('profiles').select('id, role, public_id, name').eq('id', userId).single()
@@ -43,15 +53,18 @@ export default function Home({ userId }: { userId: string }) {
     <>
       <main className="screen with-tabs">
         {active === 'inicio' && <ProfileScreen profile={profile} />}
-        {active === 'clientes' && !program && <ClientsScreen onProgram={setProgram} />}
-        {active === 'clientes' && program && <ClientScreen client={program} onBack={() => setProgram(null)} />}
+        {active === 'clientes' && !program && <ClientsScreen onOpen={setProgram} />}
+        {active === 'clientes' && program && <ClientScreen row={program} onBack={() => setProgram(null)} />}
         {active === 'ejercicios' && <ExercisesScreen />}
         {active === 'entrenos' && <TrainingScreen />}
         {active === 'datos' && <MyDataScreen userId={profile.id} />}
       </main>
       <nav className="tabbar" aria-label="Secciones">
         {tabs.map(([key, label]) => (
-          <button key={key} aria-current={active === key ? 'page' : undefined} onClick={() => { setTab(key); setProgram(null) }}>{label}</button>
+          <button key={key} aria-current={active === key ? 'page' : undefined} onClick={() => { setTab(key); setProgram(null) }}>
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICONS[key]} /></svg>
+            <span>{label}</span>
+          </button>
         ))}
       </nav>
     </>
