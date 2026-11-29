@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { normalizePublicId, friendlyError, ageFromBirthDate, parseReps, describeItem, firstNumber, buildSetRows, toUi, fromUi, pickLast, describeLast, diffLabels, monthGrid, weekRange, sessionDay, dateKey, groupLabel, type HistoryRow } from './helpers'
+import { normalizePublicId, friendlyError, ageFromBirthDate, parseReps, describeItem, firstNumber, buildSetRows, toUi, fromUi, pickLast, describeLast, diffLabels, monthGrid, weekRange, sessionDay, dateKey, groupLabel, formatSets, fold, type HistoryRow } from './helpers'
 
 describe('normalizePublicId', () => {
   it('acepta con o sin # y en minúsculas', () => {
@@ -141,5 +141,15 @@ describe('progreso del cliente', () => {
   it('groupLabel', () => {
     expect(groupLabel('triceps')).toBe('Tríceps')
     expect(groupLabel('sin_grupo')).toBe('Sin grupo')
+  })
+})
+
+describe('formato de series y búsqueda', () => {
+  it('formatSets', () => {
+    expect(formatSets(12)).toBe('12')
+    expect(formatSets(10.5)).toBe('10,5')
+  })
+  it('fold quita tildes y mayúsculas', () => {
+    expect(fold('Sentadilla Búlgara')).toBe('sentadilla bulgara')
   })
 })

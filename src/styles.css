@@ -158,7 +158,7 @@ select { font: inherit; padding: 12px; border: 1.5px solid var(--line); border-r
 .addset { display: block; width: calc(100% - 32px); height: 44px; margin: 8px 16px 8px; border: 0; border-radius: 8px; background: var(--soft); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
 
 /* ---------- Progreso del cliente (entrenador) ---------- */
-.grpsel { margin-top: 4px; height: 36px; padding: 0 8px; font-size: 0.85rem; border-radius: 8px; border: 0; background: var(--soft); color: var(--ink); }
+
 .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
 .stat { padding: 10px 12px; border-radius: 10px; background: var(--soft); }
 .stat small { display: block; font-size: 0.75rem; color: var(--muted); }
@@ -197,3 +197,14 @@ button.cal { cursor: pointer; }
 .diff-more { color: var(--brand); font-size: 0.8rem; }
 .diff-less { color: var(--warm-ink); font-size: 0.8rem; }
 .pr { padding: 2px 8px; border-radius: 6px; background: var(--warm); color: var(--warm-ink); font-size: 0.75rem; font-weight: 600; }
+
+/* ---------- Biblioteca de ejercicios ---------- */
+.pickers { display: grid; gap: 12px; width: 100%; }
+.chipset { display: flex; flex-wrap: wrap; gap: 6px; }
+.chipset button { height: 36px; padding: 0 12px; border: 0; border-radius: 18px; background: var(--soft); color: var(--ink); font: inherit; font-size: 0.85rem; cursor: pointer; }
+.chipset button[aria-pressed="true"] { background: var(--brand); color: var(--brand-ink); font-weight: 600; }
+.filters { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin: 12px 0 4px; }
+.filters input { height: 44px; padding: 0 12px; }
+.filters select { height: 44px; }
+.exrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; }
+.exrow .card-main { margin: 0; }

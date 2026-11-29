@@ -48,7 +48,7 @@ export function normalizePublicId(input: string): string | null {
   return /^#[A-HJKMNP-Z2-9]{5}$/.test(id) ? id : null
 }
 
-export type Exercise = { id: string; name: string; muscle_group: string | null }
+export type Exercise = { id: string; name: string; muscle_group: string | null; secondary_groups: string[] }
 export type Variant = { id: string; exercise_id: string }
 export type Item = {
   id: string
@@ -64,7 +64,7 @@ export type Session = { id: string; position: number; title: string; program_ite
 export type Week = { id: string; week_number: number; visible: boolean; program_sessions: Session[] }
 
 export const MUSCLE_GROUPS: Record<string, string> = {
-  pecho: 'Pecho', espalda: 'Espalda', trapecio: 'Trapecio', hombros: 'Hombros',
+  pecho: 'Pecho', espalda: 'Espalda', lumbares: 'Lumbares', trapecio: 'Trapecio', hombros: 'Hombros',
   biceps: 'Bíceps', triceps: 'Tríceps', antebrazo: 'Antebrazo',
   cuadriceps: 'Cuádriceps', isquios: 'Isquios', gluteos: 'Glúteos', aductores: 'Aductores', gemelos: 'Gemelos',
   core: 'Core', cardio: 'Cardio', cuerpo: 'Cuerpo completo'
@@ -264,6 +264,12 @@ export type DetailSet = {
 export type VolumeRow = { muscle_group: string; sets_done: number; tonnage: number }
 
 export const groupLabel = (g: string): string => (g === 'sin_grupo' ? 'Sin grupo' : (MUSCLE_GROUPS[g] ?? g))
+
+/** Series con coma decimal solo si hace falta (los secundarios suman 0,5). */
+export const formatSets = (n: number): string => (Number.isInteger(n) ? String(n) : n.toFixed(1).replace('.', ','))
+
+/** Texto sin tildes ni mayúsculas, para buscar. */
+export const fold = (t: string): string => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
 export const formatKg = (n: number): string => String(Math.round(n * 100) / 100).replace('.', ',')
 

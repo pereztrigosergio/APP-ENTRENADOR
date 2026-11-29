@@ -45,13 +45,20 @@ async function done(p: PromiseLike<{ error: { message: string } | null }>): Prom
 }
 
 export const listExercises = () =>
-  ok<Exercise[]>(supabase.from('exercises').select('id, name, muscle_group').order('name'))
+  ok<Exercise[]>(supabase.from('exercises').select('id, name, muscle_group, secondary_groups').order('name'))
 
-export async function createExercise(name: string, muscleGroup: string | null): Promise<Exercise> {
+export async function createExercise(name: string, muscleGroup: string | null, secondary: string[] = []): Promise<Exercise> {
   return ok<Exercise>(
-    supabase.from('exercises').insert({ name: name.trim(), muscle_group: muscleGroup }).select('id, name, muscle_group').single()
+    supabase.from('exercises').insert({ name: name.trim(), muscle_group: muscleGroup, secondary_groups: secondary })
+      .select('id, name, muscle_group, secondary_groups').single()
   )
 }
+
+export const addExercises = (rows: { name: string; muscle_group: string; secondary_groups: string[] }[]) =>
+  done(supabase.from('exercises').insert(rows))
+
+export const updateExercise = (id: string, patch: { muscle_group: string | null; secondary_groups: string[] }) =>
+  done(supabase.from('exercises').update(patch).eq('id', id))
 
 export const deleteExercise = (id: string) => done(supabase.from('exercises').delete().eq('id', id))
 
@@ -166,9 +173,6 @@ export async function loadHistory(exerciseIds: string[]): Promise<HistoryRow[]> 
     }
   })
 }
-
-export const setExerciseGroup = (id: string, group: string | null) =>
-  done(supabase.from('exercises').update({ muscle_group: group }).eq('id', id))
 
 // ---------- Entrenador: progreso del cliente ----------
 export const clientSessions = (clientId: string) => rpc<SessionRow[]>('client_sessions', { p_client: clientId })

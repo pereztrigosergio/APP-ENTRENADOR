@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { clientVolume } from '../lib/api'
-import { formatKg, groupLabel, monthRange, weekRange, type VolumeRow } from '../lib/helpers'
+import { formatKg, formatSets, groupLabel, monthRange, weekRange, type VolumeRow } from '../lib/helpers'
 
 const short = (d: Date) => d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', '')
 
@@ -55,11 +55,11 @@ export default function VolumePanel({ clientId }: { clientId: string }) {
         <div className="volrow" key={r.muscle_group}>
           <span className="vollabel">{groupLabel(r.muscle_group)}</span>
           <span className="bartrack"><span className="bar" style={{ width: Math.max(4, (r.sets_done / max) * 100) + '%' }} /></span>
-          <span className="volnum">{r.sets_done}</span>
+          <span className="volnum">{formatSets(r.sets_done)}</span>
         </div>
       ))}
       {rows && rows.length > 0 && (
-        <p className="hint">Total: {total} series · {formatKg(tonnage)} kg movidos. Una serie cuenta cuando el cliente la marca como hecha.</p>
+        <p className="hint">Total: {formatSets(total)} series · {formatKg(tonnage)} kg movidos. Una serie cuenta cuando el cliente la marca como hecha: 1 para el grupo principal del ejercicio y 0,5 para cada secundario.</p>
       )}
       {sorted.some(r => r.muscle_group === 'sin_grupo') && (
         <p className="hint">«Sin grupo»: asigna el grupo muscular de esos ejercicios en la pestaña Ejercicios.</p>
