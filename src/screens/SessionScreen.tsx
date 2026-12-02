@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useBackNav } from '../lib/useBackNav'
-import { deleteSetLog, loadHistory, loadSetLogs, saveSetLogs, upsertLog } from '../lib/api'
+import { deleteSetLog, loadLast, loadSetLogs, saveSetLogs, upsertLog } from '../lib/api'
 import {
-  buildSetRows, describeLast, FEELINGS, fromUi, pickLast, toUi, todayIso,
+  buildSetRows, describeLast, FEELINGS, fromUi, toUi, todayIso,
   type LastMap, type ProgSession, type SessionLog, type UiRow
 } from '../lib/helpers'
 
@@ -32,10 +32,10 @@ export default function SessionScreen({ session, log: initialLog, onBack }: { se
 
   useEffect(() => {
     const ids = Array.from(new Set(session.items.flatMap(i => [i.exercise_id, ...i.variants.map(v => v.exercise_id)])))
-    Promise.all([initialLog ? loadSetLogs(initialLog.id) : Promise.resolve([]), loadHistory(ids)])
+    Promise.all([initialLog ? loadSetLogs(initialLog.id) : Promise.resolve([]), loadLast(ids, initialLog?.id)])
       .then(([saved, hist]) => {
         const r = toRows(saved)
-        setLast(pickLast(hist, initialLog?.id))
+        setLast(hist)
         setRows(r)
         const firstPending = session.items.find(i => r.some(x => x.item_id === i.id && !x.done))
         setOpenIds([(firstPending ?? session.items[0])?.id].filter((x): x is string => !!x))
@@ -49,7 +49,7 @@ export default function SessionScreen({ session, log: initialLog, onBack }: { se
     try {
       const l = log ?? await upsertLog(session.id, { scheduled_date: todayIso() })
       setLog(l)
-      await saveSetLogs(l.id, buildSetRows(session.items, last))
+      await saveSetLogs(l.id, buildSetRows(session.items))
       setRows(toRows(await loadSetLogs(l.id)))
     } catch (e) { fail(e) } finally { setBusy(false) }
   }
@@ -86,14 +86,22 @@ export default function SessionScreen({ session, log: initialLog, onBack }: { se
 
   const update = (r: Row, patch: Partial<Row>) => setRows(rows => rows && rows.map(x => (x === r ? { ...x, ...patch } : x)))
 
-  function chooseExercise(itemId: string, exerciseId: string) {
+  const chooseExercise = (itemId: string, exerciseId: string) =>
+    setRows(rows => rows && rows.map(x => (x.item_id === itemId ? { ...x, exercise_id: exerciseId } : x)))
+
+  /** Al cambiar un valor, las series siguientes que aún no están hechas y llevaban el mismo valor lo heredan. */
+  function editValue(r: Row, field: 'repsStr' | 'weightStr', value: string) {
     setRows(rows => rows && rows.map(x => {
-      if (x.item_id !== itemId) return x
-      const l = last[exerciseId]?.[x.set_number]
-      const fill = !x.done && l && l.reps !== null
-        ? { repsStr: String(l.reps), weightStr: l.weight === null ? '' : String(l.weight) } : {}
-      return { ...x, exercise_id: exerciseId, ...fill }
+      if (x === r) return { ...x, [field]: value }
+      if (x.item_id === r.item_id && x.set_number > r.set_number && !x.done && x[field] === r[field]) return { ...x, [field]: value }
+      return x
     }))
+  }
+
+  function useLast(r: Row) {
+    const l = last[r.exercise_id]?.[r.set_number]
+    if (!l || l.reps === null) return
+    setRows(rows => rows && rows.map(x => (x === r ? { ...x, repsStr: String(l.reps), weightStr: l.weight === null ? '' : String(l.weight) } : x)))
   }
 
   function addExtra(itemId: string) {
@@ -181,13 +189,15 @@ export default function SessionScreen({ session, log: initialLog, onBack }: { se
                         ? <button className="rmbtn" aria-label={'Quitar serie ' + r.set_number} onClick={() => removeExtra(r)}>
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
                           </button>
-                        : <span className="last">{describeLast(last[r.exercise_id]?.[r.set_number])}</span>}
-                      <input inputMode="numeric" aria-label={'Repeticiones serie ' + r.set_number} value={r.repsStr} onChange={e => update(r, { repsStr: e.target.value })} />
-                      <input inputMode="decimal" aria-label={'Kilos serie ' + r.set_number} value={r.weightStr} onChange={e => update(r, { weightStr: e.target.value })} />
+                        : (last[r.exercise_id]?.[r.set_number]
+                          ? <button className="lastbtn" aria-label={'Copiar la última vez: ' + describeLast(last[r.exercise_id]?.[r.set_number])} onClick={() => useLast(r)}>{describeLast(last[r.exercise_id]?.[r.set_number])}</button>
+                          : <span className="last">—</span>)}
+                      <input inputMode="numeric" aria-label={'Repeticiones serie ' + r.set_number} value={r.repsStr} onChange={e => editValue(r, 'repsStr', e.target.value)} />
+                      <input inputMode="decimal" aria-label={'Kilos serie ' + r.set_number} value={r.weightStr} onChange={e => editValue(r, 'weightStr', e.target.value)} />
                       <button className="chk" aria-pressed={r.done} aria-label={'Confirmar serie ' + r.set_number} onClick={() => update(r, { done: !r.done })}><Check /></button>
                     </div>
                   ))}
-                  <p className="hintline">Los campos vienen con la última vez. Toca ✓ para confirmarla.</p>
+                  <p className="hintline">Toca ✓ para confirmar la serie. Si cambias un valor, las series siguientes lo heredan. Toca «Última vez» para copiar lo que hiciste.</p>
                   <button className="addset" onClick={() => addExtra(item.id)}>+ Añadir serie</button>
                 </div>
               )}

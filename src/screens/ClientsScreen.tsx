@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { myClients, removeLink, requestClient } from '../lib/api'
-import { normalizePublicId, type ClientRow } from '../lib/helpers'
+import { clientSessions, myClients, removeLink, requestClient } from '../lib/api'
+import { normalizePublicId, weekSummary, type ClientRow } from '../lib/helpers'
 import ConfirmDialog, { type Ask } from '../components/ConfirmDialog'
 
 export default function ClientsScreen({ onOpen }: { onOpen: (c: ClientRow) => void }) {
@@ -9,9 +9,15 @@ export default function ClientsScreen({ onOpen }: { onOpen: (c: ClientRow) => vo
   const [idInput, setIdInput] = useState('')
   const [msg, setMsg] = useState<{ kind: 'error' | 'info'; text: string } | null>(null)
   const [ask, setAsk] = useState<Ask | null>(null)
+  const [summaries, setSummaries] = useState<Record<string, string>>({})
 
   const load = useCallback(async () => {
-    try { setRows(await myClients()) } catch (e) { setMsg({ kind: 'error', text: (e as Error).message }) }
+    try {
+      const r = await myClients()
+      setRows(r)
+      r.filter(x => x.status === 'accepted').forEach(x =>
+        clientSessions(x.client_id).then(s => setSummaries(prev => ({ ...prev, [x.client_id]: weekSummary(s) }))).catch(() => undefined))
+    } catch (e) { setMsg({ kind: 'error', text: (e as Error).message }) }
   }, [])
   useEffect(() => { void load() }, [load])
 
@@ -62,7 +68,7 @@ export default function ClientsScreen({ onOpen }: { onOpen: (c: ClientRow) => vo
           <button className="clientcard" key={r.link_id} onClick={() => onOpen(r)}>
             <span>
               <span className="card-main" style={{ display: 'block' }}>{r.name}</span>
-              <span className="muted small-text">{r.public_id}</span>
+              <span className="muted small-text">{summaries[r.client_id] ?? '…'}</span>
             </span>
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
           </button>

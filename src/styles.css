@@ -151,7 +151,7 @@ select { font: inherit; padding: 12px; border: 1.5px solid var(--line); border-r
 .rmbtn { justify-self: start; width: 44px; height: 44px; border: 0; border-radius: 8px; background: transparent; color: var(--danger); display: grid; place-items: center; cursor: pointer; }
 .set input { height: 44px; width: 100%; min-width: 0; padding: 0; border: 0; border-radius: 8px; background: var(--soft); text-align: center; font: inherit; font-weight: 500; color: var(--muted); }
 .set input:focus { color: var(--ink); }
-.set.done input { background: transparent; color: var(--ink); font-weight: 700; }
+.set.done input { background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line); color: var(--ink); font-weight: 700; }
 .chk { width: 44px; height: 44px; border: 0; border-radius: 8px; background: var(--soft); color: var(--muted); display: grid; place-items: center; cursor: pointer; }
 .set.done .chk { background: var(--brand); color: var(--brand-ink); }
 .hintline { margin: 4px 16px 0; font-size: 0.75rem; color: var(--muted); }
@@ -236,3 +236,49 @@ html, body { touch-action: pan-x pan-y; }
 .feelcard .dots i { background: rgba(154, 75, 0, 0.25); }
 .feelcard .dots i.on { background: var(--warm-ink); }
 .seg { margin-bottom: 8px; }
+
+.lastbtn { justify-self: start; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-size: 0.8rem; color: var(--muted); text-decoration: underline dotted; cursor: pointer; text-align: left; }
+
+/* ---------- Transiciones y menú de perfil ---------- */
+@keyframes slidein { from { transform: translateX(28px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+.slide, .sv { animation: slidein 0.22s ease-out; }
+.fade { animation: fadein 0.18s ease-out; }
+@media (prefers-reduced-motion: reduce) { .slide, .sv, .fade { animation: none; } }
+.menu { margin-top: 20px; border-top: 1px solid var(--line); }
+.menurow { width: 100%; display: flex; align-items: center; justify-content: space-between; min-height: 72px; padding: 0; border: 0; border-bottom: 1px solid var(--line); background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.menurow b { display: block; font-size: 1.05rem; }
+.menurow small { display: block; color: var(--muted); font-size: 0.8rem; }
+.menurow.out b { color: var(--danger); }
+
+/* ---------- Resumen del cliente ---------- */
+.stat b { display: block; }
+.wkbars { display: flex; gap: 8px; }
+.wkcol { flex: 1; display: grid; justify-items: center; gap: 2px; }
+.wkfill-wrap { width: 100%; height: 72px; border-radius: 8px; background: var(--soft); display: flex; align-items: flex-end; overflow: hidden; }
+.wkfill { width: 100%; background: var(--brand); }
+.volrow.delta { grid-template-columns: 96px 1fr 36px 48px; }
+.dlt { font-size: 0.8rem; font-weight: 700; text-align: right; color: var(--muted); }
+.dlt.up { color: var(--brand); }
+.dlt.down { color: var(--warm-ink); }
+.progrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; border-bottom: 1px solid var(--line); }
+.progrow small { display: block; font-size: 0.75rem; }
+.gain { text-align: right; white-space: nowrap; }
+.gain b { color: var(--brand); }
+
+/* ---------- Gráficas ---------- */
+.seg.wide3, .seg.wide4 { display: grid; width: 100%; margin: 8px 0; }
+.seg.wide3 { grid-template-columns: repeat(3, 1fr); }
+.seg.wide4 { grid-template-columns: repeat(4, 1fr); }
+.seg.wide3 button, .seg.wide4 button { padding: 0 2px; font-size: 0.8rem; }
+.big-select { width: 100%; height: 52px; padding: 0 12px; border: 0; border-radius: 10px; background: var(--soft); color: var(--ink); font: inherit; }
+.chart { width: 100%; height: auto; display: block; }
+.chart .grid { stroke: var(--line); stroke-width: 1; }
+.chart .axis { fill: var(--muted); font-size: 11px; }
+.chart .line { fill: none; stroke: var(--brand); stroke-width: 2.5; stroke-linejoin: round; }
+.chart .dot { fill: var(--surface); stroke: var(--brand); stroke-width: 2; }
+.chart .dot.on { fill: var(--brand); }
+.chart-read { margin: 8px 0 0; font-size: 1.1rem; }
+.bars { display: flex; gap: 6px; align-items: flex-end; overflow-x: auto; padding: 8px 0 4px; }
+.barcol { flex: 0 0 34px; display: grid; justify-items: center; gap: 2px; }
+.barfill { width: 22px; border-radius: 6px 6px 0 0; background: var(--brand); }

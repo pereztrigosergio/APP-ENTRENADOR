@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { myLogs, myProgram, upsertLog } from '../lib/api'
 import { formatDay, todayIso, type ProgSession, type ProgWeek, type SessionLog } from '../lib/helpers'
 import SessionScreen from './SessionScreen'
+import ClientLinks from './ClientLinks'
 
 export default function TrainingScreen() {
   const [weeks, setWeeks] = useState<ProgWeek[] | null>(null)
@@ -44,6 +45,7 @@ export default function TrainingScreen() {
   return (
     <>
       <h1 className="brand">Entrenos</h1>
+      <ClientLinks onlyPending />
       {error && <p className="msg error" role="alert">{error}</p>}
       {weeks && weeks.length === 0 && <p className="hint">Tu entrenador aún no te ha publicado ninguna semana.</p>}
       {weeks && weeks.length > 0 && (

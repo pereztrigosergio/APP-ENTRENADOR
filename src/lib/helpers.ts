@@ -162,18 +162,15 @@ export function describeLast(l: LastSet | undefined): string {
   return l.weight !== null ? l.reps + ' × ' + l.weight + ' kg' : l.reps + ' reps'
 }
 
-/** Una fila por serie. Se rellena con la última vez del cliente y, si no hay, con lo prescrito. */
-export function buildSetRows(items: ProgItem[], last: LastMap = {}): SetRow[] {
+/** Una fila por serie, rellenada con lo que programó el entrenador (los kilos quedan vacíos si no programó ninguno). */
+export function buildSetRows(items: ProgItem[]): SetRow[] {
   const rows: SetRow[] = []
   for (const i of items) {
     for (let n = 1; n <= i.sets; n++) {
-      const l = last[i.exercise_id]?.[n]
       rows.push({
         item_id: i.id, exercise_id: i.exercise_id, set_number: n,
         prescribed_reps: i.reps, prescribed_weight: i.weight_kg,
-        reps_done: l && l.reps !== null ? l.reps : firstNumber(i.reps),
-        weight_done: l && l.reps !== null ? l.weight : i.weight_kg,
-        done: false
+        reps_done: firstNumber(i.reps), weight_done: i.weight_kg, done: false
       })
     }
   }
@@ -338,6 +335,82 @@ export function diffLabels(s: Pick<DetailSet, 'done' | 'prescribed_reps' | 'pres
     const word = (n: number) => (n === 1 ? ' rep' : ' reps')
     if (s.reps_done < a) out.push({ text: '−' + (a - s.reps_done) + word(a - s.reps_done), kind: 'less' })
     else if (s.reps_done > max) out.push({ text: '+' + (s.reps_done - max) + word(s.reps_done - max), kind: 'more' })
+  }
+  return out
+}
+
+// ---------- Resumen del cliente ----------
+export type ProgressRow = {
+  exercise_id: string
+  exercise_name: string
+  muscle_group: string | null
+  first_weight: number
+  best_weight: number
+  best_date: string
+  sessions: number
+}
+
+/** Semana con actividad más reciente (o la última si aún no hay ninguna). */
+export function currentWeekIndex(weeks: WeekGroup[]): number {
+  for (let i = weeks.length - 1; i >= 0; i--) if (weeks[i].sessions.some(s => s.status !== 'new')) return i
+  return Math.max(0, weeks.length - 1)
+}
+
+export function weekSummary(rows: SessionRow[]): string {
+  const weeks = groupByWeek(rows)
+  if (weeks.length === 0) return 'Sin semana publicada'
+  const w = weeks[currentWeekIndex(weeks)]
+  return 'Semana ' + w.week_number + ' · ' + w.sessions.filter(s => s.status === 'done').length + ' de ' + w.sessions.length + ' sesiones'
+}
+
+/** Sesiones hechas frente a las publicadas en las últimas semanas hasta la actual. */
+export function adherence(weeks: WeekGroup[], count = 4): { done: number; total: number; pct: number } {
+  const upto = weeks.slice(0, currentWeekIndex(weeks) + 1).slice(-count)
+  const all = upto.flatMap(w => w.sessions)
+  const done = all.filter(s => s.status === 'done').length
+  return { done, total: all.length, pct: all.length ? Math.round((done / all.length) * 100) : 0 }
+}
+
+export type VolumeDelta = { muscle_group: string; now: number; before: number; delta: number }
+
+export function volumeDelta(now: VolumeRow[], before: VolumeRow[]): VolumeDelta[] {
+  const keys = new Set([...now.map(r => r.muscle_group), ...before.map(r => r.muscle_group)])
+  const get = (rows: VolumeRow[], k: string) => rows.find(r => r.muscle_group === k)?.sets_done ?? 0
+  return [...keys]
+    .map(k => ({ muscle_group: k, now: get(now, k), before: get(before, k), delta: get(now, k) - get(before, k) }))
+    .sort((a, b) => b.now - a.now || b.before - a.before)
+}
+
+/** Sensación media de las últimas sesiones hechas (1-5) o null. */
+export function avgFeeling(rows: SessionRow[], last = 5): number | null {
+  const felt = rows
+    .filter(s => s.status === 'done' && s.feeling !== null && s.completed_at)
+    .sort((a, b) => (b.completed_at as string).localeCompare(a.completed_at as string))
+    .slice(0, last)
+  return felt.length ? Math.round(felt.reduce((a, s) => a + (s.feeling as number), 0) / felt.length) : null
+}
+
+// ---------- Gráficas ----------
+export type HistPoint = { session_date: string; top_weight: number | null; top_reps: number | null; est_1rm: number | null; volume: number; sets: number }
+export type ExerciseSummary = { exercise_id: string; exercise_name: string; muscle_group: string | null; sessions: number; last_date: string | null }
+export type WeekPoint = { week_number: number; sets_done: number }
+export type Metric = 'weight' | 'e1rm' | 'volume'
+export type Period = '1m' | '3m' | '1y' | 'all'
+export type ChartPoint = { x: string; y: number }
+
+export function periodStart(p: Period, now: Date): Date | null {
+  if (p === 'all') return null
+  const months = p === '1m' ? 1 : p === '3m' ? 3 : 12
+  return new Date(now.getFullYear(), now.getMonth() - months, now.getDate())
+}
+
+/** Puntos de la gráfica de un ejercicio según la métrica y el periodo elegidos. */
+export function seriesFor(points: HistPoint[], metric: Metric, since: Date | null): ChartPoint[] {
+  const out: ChartPoint[] = []
+  for (const p of points) {
+    if (since && new Date(p.session_date) < since) continue
+    const y = metric === 'weight' ? p.top_weight : metric === 'e1rm' ? p.est_1rm : p.volume
+    if (y !== null && y > 0) out.push({ x: p.session_date, y: Math.round(y * 10) / 10 })
   }
   return out
 }

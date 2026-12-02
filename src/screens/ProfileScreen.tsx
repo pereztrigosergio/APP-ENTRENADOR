@@ -4,7 +4,8 @@ import ClientLinks from './ClientLinks'
 
 const ROLE_LABEL = { trainer: 'Entrenador', client: 'Cliente' } as const
 
-export default function ProfileScreen({ profile }: { profile: Profile }) {
+export default function ProfileScreen({ profile, onOpen }: { profile: Profile; onOpen: (s: 'ejercicios' | 'datos' | 'progreso') => void }) {
+  const trainer = profile.role === 'trainer'
   const [copied, setCopied] = useState(false)
 
   async function copy() {
@@ -34,8 +35,20 @@ export default function ProfileScreen({ profile }: { profile: Profile }) {
             : 'Para añadir a un cliente, pídele su ID y escríbelo en la pestaña Clientes.'}
         </p>
       </section>
-      {profile.role === 'client' && <ClientLinks />}
-      <button className="link" onClick={() => supabase.auth.signOut()}>Salir</button>
+      {!trainer && <ClientLinks />}
+      <div className="menu">
+        {!trainer && (
+          <button className="menurow" onClick={() => onOpen('progreso')}>
+            <span><b>Mi progreso</b><small>Gráficas de tus kilos y series</small></span>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+          </button>
+        )}
+        <button className="menurow" onClick={() => onOpen(trainer ? 'ejercicios' : 'datos')}>
+          <span><b>{trainer ? 'Mis ejercicios' : 'Mis datos y privacidad'}</b><small>{trainer ? 'Tu biblioteca de ejercicios' : 'Elige qué ve tu entrenador'}</small></span>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+        </button>
+        <button className="menurow out" onClick={() => supabase.auth.signOut()}><b>Salir</b></button>
+      </div>
     </>
   )
 }

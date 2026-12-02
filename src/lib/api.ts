@@ -29,7 +29,7 @@ export async function saveDetails(d: Details): Promise<void> {
 }
 
 // ---------- Ejercicios y programación (entrenador) ----------
-import type { Exercise, Item, Week, ProgWeek, SessionLog, SetRow, HistoryRow, SessionRow, DetailSet, VolumeRow } from './helpers'
+import type { Exercise, Item, Week, ProgWeek, SessionLog, SetRow, HistoryRow, SessionRow, DetailSet, VolumeRow, ProgressRow, HistPoint, ExerciseSummary, WeekPoint, LastMap } from './helpers'
 
 type Res<T> = { data: T | null; error: { message: string } | null }
 
@@ -182,3 +182,23 @@ export const clientVolume = (clientId: string, from: Date, to: Date) =>
 
 export const clientWeekVolume = (clientId: string, weekId: string) =>
   rpc<VolumeRow[]>('client_week_volume', { p_client: clientId, p_week: weekId })
+
+export const clientProgress = (clientId: string) => rpc<ProgressRow[]>('client_progress', { p_client: clientId })
+
+// ---------- Gráficas (clientId null = mis propios datos como cliente) ----------
+export const exerciseList = (clientId: string | null) =>
+  rpc<ExerciseSummary[]>('exercise_list', clientId ? { p_client: clientId } : {})
+export const exerciseHistory = (exerciseId: string, clientId: string | null) =>
+  rpc<HistPoint[]>('exercise_history', { p_exercise: exerciseId, ...(clientId ? { p_client: clientId } : {}) })
+export const weeklyVolume = (clientId: string | null, group: string | null) =>
+  rpc<WeekPoint[]>('weekly_volume', { ...(clientId ? { p_client: clientId } : {}), ...(group ? { p_group: group } : {}) })
+
+/** Última sesión terminada de cada ejercicio (sin límite de historial). */
+export async function loadLast(exerciseIds: string[], excludeLogId?: string): Promise<LastMap> {
+  if (exerciseIds.length === 0) return {}
+  const rows = await rpc<{ exercise_id: string; set_number: number; reps_done: number | null; weight_done: number | null }[]>(
+    'my_last_sets', { p_exercises: exerciseIds, p_exclude: excludeLogId ?? null })
+  const map: LastMap = {}
+  for (const r of rows) (map[r.exercise_id] ??= {})[r.set_number] = { reps: r.reps_done, weight: r.weight_done }
+  return map
+}

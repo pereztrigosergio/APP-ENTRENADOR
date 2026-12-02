@@ -3,7 +3,7 @@ import { myPendingRequests, myTrainer, removeLink, respondRequest } from '../lib
 import type { RequestRow } from '../lib/helpers'
 import ConfirmDialog, { type Ask } from '../components/ConfirmDialog'
 
-export default function ClientLinks() {
+export default function ClientLinks({ onlyPending = false }: { onlyPending?: boolean }) {
   const [pending, setPending] = useState<RequestRow[]>([])
   const [trainer, setTrainer] = useState<RequestRow | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -60,7 +60,7 @@ export default function ClientLinks() {
   return (
     <section className="block">
       {error && <p className="msg error" role="alert">{error}</p>}
-      {trainer && (
+      {!onlyPending && trainer && (
         <div className="card">
           <p className="card-title">Tu entrenador</p>
           <p className="card-main">{trainer.trainer_name} <span className="muted">{trainer.trainer_public_id}</span></p>
@@ -77,7 +77,7 @@ export default function ClientLinks() {
           </div>
         </div>
       ))}
-      {!trainer && pending.length === 0 && <p className="hint">Todavía no tienes entrenador.</p>}
+      {!onlyPending && !trainer && pending.length === 0 && <p className="hint">Todavía no tienes entrenador.</p>}
       {ask && <ConfirmDialog ask={ask} onConfirm={confirm} onCancel={() => setAsk(null)} />}
     </section>
   )

@@ -5,6 +5,8 @@ import {
 } from '../lib/helpers'
 import SessionDetail from './SessionDetail'
 import MonthVolume, { WeekVolume } from './VolumePanel'
+import OverviewPanel from './OverviewPanel'
+import ChartsPanel from './ChartsPanel'
 
 const DOW = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
 const feelingLabel = (n: number | null) => FEELINGS.find(f => f[0] === n)?.[2] ?? ''
@@ -14,7 +16,7 @@ const Arrow = ({ left }: { left: boolean }) => (
 
 export default function ProgressScreen({ client }: { client: { id: string; name: string } }) {
   const [sessions, setSessions] = useState<SessionRow[] | null>(null)
-  const [view, setView] = useState<'semanas' | 'calendario'>('semanas')
+  const [view, setView] = useState<'resumen' | 'semanas' | 'graficas' | 'calendario'>('resumen')
   const [weekId, setWeekId] = useState<string | null>(null)
   const [month, setMonth] = useState(() => { const t = new Date(); return new Date(t.getFullYear(), t.getMonth(), 1) })
   const [day, setDay] = useState<string | null>(null)
@@ -43,10 +45,15 @@ export default function ProgressScreen({ client }: { client: { id: string; name:
 
   return (
     <>
-      <div className="seg" role="group" aria-label="Vista">
-        <button aria-pressed={view === 'semanas'} onClick={() => setView('semanas')}>Por semanas</button>
+      <div className="seg wide4" role="group" aria-label="Vista">
+        <button aria-pressed={view === 'resumen'} onClick={() => setView('resumen')}>Resumen</button>
+        <button aria-pressed={view === 'semanas'} onClick={() => setView('semanas')}>Semanas</button>
+        <button aria-pressed={view === 'graficas'} onClick={() => setView('graficas')}>Gráficas</button>
         <button aria-pressed={view === 'calendario'} onClick={() => setView('calendario')}>Calendario</button>
       </div>
+
+      {view === 'graficas' && <ChartsPanel clientId={client.id} />}
+      {view === 'resumen' && <OverviewPanel clientId={client.id} sessions={sessions} />}
 
       {view === 'semanas' && (() => {
         const idx = Math.max(0, weeks.findIndex(w => w.week_id === weekId))

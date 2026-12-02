@@ -24,7 +24,7 @@ export default function SessionDetail({ row, client, onBack }: { row: SessionRow
   const items = sets ? Array.from(new Set(sets.map(s => s.item_id))) : []
 
   return (
-    <>
+    <div className="slide">
       <button className="link back" onClick={onBack}>← Progreso</button>
       <h1 className="brand" style={{ fontSize: '1.4rem' }}>{row.title}</h1>
       <p className="lead">{client.name}{k ? ' · ' + formatDay(k) : ''}</p>
@@ -79,6 +79,6 @@ export default function SessionDetail({ row, client, onBack }: { row: SessionRow
           </section>
         )
       })}
-    </>
+    </div>
   )
 }

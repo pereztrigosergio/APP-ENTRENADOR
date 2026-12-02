@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { normalizePublicId, friendlyError, ageFromBirthDate, parseReps, describeItem, firstNumber, buildSetRows, toUi, fromUi, pickLast, describeLast, diffLabels, monthGrid, weekRange, sessionDay, dateKey, groupLabel, formatSets, fold, groupByWeek, sessionStatusLabel, type HistoryRow, type SessionRow } from './helpers'
+import { normalizePublicId, friendlyError, ageFromBirthDate, parseReps, describeItem, firstNumber, buildSetRows, toUi, fromUi, pickLast, describeLast, diffLabels, monthGrid, weekRange, sessionDay, dateKey, groupLabel, formatSets, fold, groupByWeek, sessionStatusLabel, currentWeekIndex, weekSummary, adherence, volumeDelta, avgFeeling, periodStart, seriesFor, type HistPoint, type HistoryRow, type SessionRow } from './helpers'
 
 describe('normalizePublicId', () => {
   it('acepta con o sin # y en minúsculas', () => {
@@ -97,11 +97,11 @@ describe('última vez', () => {
   it('ignora la sesión actual', () => {
     expect(pickLast(rows, 'B').e1[1]).toEqual({ reps: 8, weight: 55 })
   })
-  it('buildSetRows rellena con la última vez y, si no hay, con la pauta', () => {
-    const item = { id: 'i1', position: 1, exercise_id: 'e1', exercise_name: 'X', sets: 3, reps: '8-10', weight_kg: 50, note: null, variants: [] }
-    const r = buildSetRows([item], pickLast(rows))
-    expect(r[1]).toMatchObject({ reps_done: 7, weight_done: 60 })
-    expect(r[2]).toMatchObject({ reps_done: 8, weight_done: 50 })
+  it('buildSetRows rellena con la pauta y deja los kilos vacíos si no hay', () => {
+    const item = { id: 'i1', position: 1, exercise_id: 'e1', exercise_name: 'X', sets: 3, reps: '8-10', weight_kg: 40, note: null, variants: [] }
+    const r = buildSetRows([item])
+    expect(r[1]).toMatchObject({ reps_done: 8, weight_done: 40 })
+    expect(buildSetRows([{ ...item, weight_kg: null }])[0].weight_done).toBeNull()
   })
   it('describeLast', () => {
     expect(describeLast({ reps: 8, weight: 60 })).toBe('8 × 60 kg')
@@ -169,5 +169,44 @@ describe('registro por semanas', () => {
     expect(sessionStatusLabel(r(1, 1, 'planned', 3))).toBe('Empezada')
     expect(sessionStatusLabel(r(1, 1, 'planned', 0))).toBe('Planificada')
     expect(sessionStatusLabel(r(1, 1, 'new'))).toBe('Sin empezar')
+  })
+})
+
+describe('resumen del cliente', () => {
+  const r = (week: number, pos: number, status: SessionRow['status'], feeling: number | null = null, at: string | null = null): SessionRow => ({
+    log_id: status === 'new' ? null : 'l', session_id: 's' + week + pos, week_id: 'w' + week, week_number: week, session_position: pos, title: 'S',
+    scheduled_date: null, status, feeling, feeling_note: null, completed_at: at, sets_total: 10, sets_done: 0
+  })
+  const rows = [r(1, 1, 'done', 4, '2026-11-02T10:00:00Z'), r(1, 2, 'done', 2, '2026-11-04T10:00:00Z'), r(2, 1, 'done', 5, '2026-11-09T10:00:00Z'), r(2, 2, 'new'), r(3, 1, 'new')]
+  it('semana actual y resumen', () => {
+    expect(currentWeekIndex(groupByWeek(rows))).toBe(1)
+    expect(weekSummary(rows)).toBe('Semana 2 · 1 de 2 sesiones')
+    expect(weekSummary([])).toBe('Sin semana publicada')
+  })
+  it('cumplimiento', () => {
+    expect(adherence(groupByWeek(rows))).toEqual({ done: 3, total: 4, pct: 75 })
+  })
+  it('diferencia de volumen entre semanas', () => {
+    const d = volumeDelta([{ muscle_group: 'pecho', sets_done: 10, tonnage: 0 }], [{ muscle_group: 'pecho', sets_done: 8, tonnage: 0 }, { muscle_group: 'core', sets_done: 4, tonnage: 0 }])
+    expect(d[0]).toEqual({ muscle_group: 'pecho', now: 10, before: 8, delta: 2 })
+    expect(d[1].delta).toBe(-4)
+  })
+  it('sensación media', () => {
+    expect(avgFeeling(rows)).toBe(4)
+    expect(avgFeeling([])).toBeNull()
+  })
+})
+
+describe('gráficas', () => {
+  const h = (d: string, w: number | null, e: number | null, v: number): HistPoint => ({ session_date: d, top_weight: w, top_reps: 8, est_1rm: e, volume: v, sets: 4 })
+  const pts = [h('2026-01-10T10:00:00Z', 50, 63, 1600), h('2026-10-10T10:00:00Z', 60, 76, 1920), h('2026-11-10T10:00:00Z', null, null, 0)]
+  it('periodStart', () => {
+    expect(periodStart('all', new Date(2026, 10, 25))).toBeNull()
+    expect(periodStart('3m', new Date(2026, 10, 25))).toEqual(new Date(2026, 7, 25))
+  })
+  it('seriesFor filtra por periodo y descarta valores vacíos', () => {
+    expect(seriesFor(pts, 'weight', null).map(p => p.y)).toEqual([50, 60])
+    expect(seriesFor(pts, 'weight', new Date(2026, 7, 25)).map(p => p.y)).toEqual([60])
+    expect(seriesFor(pts, 'volume', null).map(p => p.y)).toEqual([1600, 1920])
   })
 })
