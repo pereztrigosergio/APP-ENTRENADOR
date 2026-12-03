@@ -48,7 +48,7 @@ export function normalizePublicId(input: string): string | null {
   return /^#[A-HJKMNP-Z2-9]{5}$/.test(id) ? id : null
 }
 
-export type Exercise = { id: string; name: string; muscle_group: string | null; secondary_groups: string[] }
+export type Exercise = { id: string; name: string; muscle_group: string | null; secondary_groups: string[]; default_variants: string[] }
 export type Variant = { id: string; exercise_id: string }
 export type Item = {
   id: string
@@ -413,4 +413,15 @@ export function seriesFor(points: HistPoint[], metric: Metric, since: Date | nul
     if (y !== null && y > 0) out.push({ x: p.session_date, y: Math.round(y * 10) / 10 })
   }
   return out
+}
+
+// ---------- Botones − / + ----------
+/** Suma o resta un paso a un valor escrito como texto. Con allowEmpty, bajar del mínimo lo deja vacío. */
+export function stepValue(value: string, delta: number, step: number, o: { min: number; max?: number; start?: number; allowEmpty?: boolean }): string {
+  const n = parseFloat(value.replace(',', '.'))
+  if (Number.isNaN(n)) return delta > 0 ? String(o.start ?? o.min) : value
+  const next = Math.round((n + delta * step) * 100) / 100
+  if (next < o.min) return o.allowEmpty ? '' : String(o.min)
+  if (o.max !== undefined && next > o.max) return String(o.max)
+  return String(next)
 }

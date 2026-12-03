@@ -45,19 +45,19 @@ async function done(p: PromiseLike<{ error: { message: string } | null }>): Prom
 }
 
 export const listExercises = () =>
-  ok<Exercise[]>(supabase.from('exercises').select('id, name, muscle_group, secondary_groups').order('name'))
+  ok<Exercise[]>(supabase.from('exercises').select('id, name, muscle_group, secondary_groups, default_variants').order('name'))
 
 export async function createExercise(name: string, muscleGroup: string | null, secondary: string[] = []): Promise<Exercise> {
   return ok<Exercise>(
     supabase.from('exercises').insert({ name: name.trim(), muscle_group: muscleGroup, secondary_groups: secondary })
-      .select('id, name, muscle_group, secondary_groups').single()
+      .select('id, name, muscle_group, secondary_groups, default_variants').single()
   )
 }
 
 export const addExercises = (rows: { name: string; muscle_group: string; secondary_groups: string[] }[]) =>
   done(supabase.from('exercises').insert(rows))
 
-export const updateExercise = (id: string, patch: { name?: string; muscle_group?: string | null; secondary_groups?: string[] }) =>
+export const updateExercise = (id: string, patch: { name?: string; muscle_group?: string | null; secondary_groups?: string[]; default_variants?: string[] }) =>
   done(supabase.from('exercises').update(patch).eq('id', id))
 
 export const deleteExercise = (id: string) => done(supabase.from('exercises').delete().eq('id', id))
@@ -201,4 +201,8 @@ export async function loadLast(exerciseIds: string[], excludeLogId?: string): Pr
   const map: LastMap = {}
   for (const r of rows) (map[r.exercise_id] ??= {})[r.set_number] = { reps: r.reps_done, weight: r.weight_done }
   return map
+}
+
+export const reorderItems = async (orderedIds: string[]): Promise<void> => {
+  await Promise.all(orderedIds.map((id, i) => done(supabase.from('program_items').update({ position: i + 1 }).eq('id', id))))
 }

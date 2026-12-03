@@ -282,3 +282,42 @@ html, body { touch-action: pan-x pan-y; }
 .bars { display: flex; gap: 6px; align-items: flex-end; overflow-x: auto; padding: 8px 0 4px; }
 .barcol { flex: 0 0 34px; display: grid; justify-items: center; gap: 2px; }
 .barfill { width: 22px; border-radius: 6px 6px 0 0; background: var(--brand); }
+
+/* ---------- Programación del entrenador ---------- */
+.vis-on { background: var(--tint); color: var(--brand); }
+.pcard { margin: 12px 0; border: 1.5px solid var(--line); border-radius: 14px; background: var(--surface); overflow: hidden; }
+.pcard-head { display: grid; grid-template-columns: 1fr 44px; align-items: center; gap: 4px; padding: 6px 6px 6px 14px; }
+.pcard-head input { height: 44px; padding: 0; border: 0; background: none; font: inherit; font-weight: 700; font-size: 1.05rem; color: var(--ink); min-width: 0; }
+.prow { width: 100%; display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; align-items: center; min-height: 64px; padding: 0 14px; border: 0; border-top: 1px solid var(--line); background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+div.prow { cursor: default; }
+.pnum { width: 28px; height: 28px; border-radius: 50%; background: var(--tint); color: var(--brand); display: grid; place-items: center; font-size: 0.8rem; font-weight: 700; }
+.pmain b { display: block; font-size: 1rem; }
+.pmain small { color: var(--muted); font-size: 0.8rem; }
+.hint-warm { color: var(--warm-ink); }
+.arrows { display: flex; gap: 6px; }
+.arrows button { width: 44px; height: 44px; border: 0; border-radius: 10px; background: var(--soft); color: var(--ink); font-size: 1.2rem; cursor: pointer; }
+.arrows button:disabled { opacity: 0.3; }
+.pcard-foot { padding: 10px 14px 12px; border-top: 1px solid var(--line); display: grid; gap: 8px; }
+.pcard-foot .actions { justify-content: space-between; }
+.chiprow { display: flex; gap: 8px; padding: 12px 16px 4px; overflow-x: auto; }
+.chiprow button { flex: 0 0 auto; height: 40px; padding: 0 14px; border: 0; border-radius: 20px; background: var(--soft); color: var(--ink); font: inherit; font-size: 0.85rem; cursor: pointer; }
+.chiprow button[aria-pressed="true"] { background: var(--brand); color: var(--brand-ink); font-weight: 700; }
+.pickrow { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; padding: 0 16px; border: 0; border-top: 1px solid var(--line); background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.pickrow b { display: block; font-size: 1rem; }
+.pickrow small { color: var(--muted); font-size: 0.8rem; }
+.tick { flex: 0 0 28px; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; color: var(--brand-ink); }
+.tick.on { background: var(--brand); border-color: var(--brand); }
+.sheetbar { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(env(safe-area-inset-bottom) + 16px); background: var(--bg); border-top: 1px solid var(--line); display: grid; gap: 8px; max-width: 420px; margin: 0 auto; }
+.sheetbar.two { grid-template-columns: 1fr 2fr; }
+.danger-btn { height: 52px; background: var(--bg); color: var(--danger); box-shadow: inset 0 0 0 1.5px var(--danger); }
+.editor { display: grid; gap: 18px; padding: 16px; }
+.stepper { display: grid; grid-template-columns: 56px 1fr 56px; gap: 8px; align-items: center; }
+.stepper > button { height: 56px; border: 0; border-radius: 12px; background: var(--soft); color: var(--ink); font-size: 1.6rem; cursor: pointer; }
+.stepbox { height: 56px; border-radius: 12px; box-shadow: inset 0 0 0 1.5px var(--line); display: flex; align-items: center; justify-content: center; gap: 4px; background: var(--surface); }
+.stepbox input { width: 100%; min-width: 0; padding: 0; border: 0; background: none; text-align: center; font: inherit; font-size: 1.3rem; font-weight: 700; color: var(--ink); }
+.stepbox small { color: var(--muted); padding-right: 12px; }
+.otherreps { margin-top: 8px; width: 100%; height: 48px; padding: 0 12px; }
+.notebox { background: var(--warm); color: var(--warm-ink); border: 0; }
+.vtag { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 6px 0 14px; border-radius: 22px; background: var(--tint); color: var(--brand); font-weight: 600; font-size: 0.9rem; }
+.vtag button { width: 36px; height: 36px; border: 0; border-radius: 50%; background: none; color: var(--brand); font-size: 1rem; cursor: pointer; }
+.chipset .dashed { background: none; border: 1.5px dashed var(--muted); color: var(--muted); }

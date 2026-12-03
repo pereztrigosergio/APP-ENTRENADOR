@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { normalizePublicId, friendlyError, ageFromBirthDate, parseReps, describeItem, firstNumber, buildSetRows, toUi, fromUi, pickLast, describeLast, diffLabels, monthGrid, weekRange, sessionDay, dateKey, groupLabel, formatSets, fold, groupByWeek, sessionStatusLabel, currentWeekIndex, weekSummary, adherence, volumeDelta, avgFeeling, periodStart, seriesFor, type HistPoint, type HistoryRow, type SessionRow } from './helpers'
+import { normalizePublicId, friendlyError, ageFromBirthDate, parseReps, describeItem, firstNumber, buildSetRows, toUi, fromUi, pickLast, describeLast, diffLabels, monthGrid, weekRange, sessionDay, dateKey, groupLabel, formatSets, fold, groupByWeek, sessionStatusLabel, currentWeekIndex, weekSummary, adherence, volumeDelta, avgFeeling, periodStart, seriesFor, stepValue, type HistPoint, type HistoryRow, type SessionRow } from './helpers'
 
 describe('normalizePublicId', () => {
   it('acepta con o sin # y en minúsculas', () => {
@@ -208,5 +208,21 @@ describe('gráficas', () => {
     expect(seriesFor(pts, 'weight', null).map(p => p.y)).toEqual([50, 60])
     expect(seriesFor(pts, 'weight', new Date(2026, 7, 25)).map(p => p.y)).toEqual([60])
     expect(seriesFor(pts, 'volume', null).map(p => p.y)).toEqual([1600, 1920])
+  })
+})
+
+describe('stepValue', () => {
+  it('series: sube, baja y respeta límites', () => {
+    const o = { min: 1, max: 20 }
+    expect(stepValue('4', 1, 1, o)).toBe('5')
+    expect(stepValue('1', -1, 1, o)).toBe('1')
+    expect(stepValue('20', 1, 1, o)).toBe('20')
+  })
+  it('kilos: pasos de 2,5, vacío por debajo de 0 y arranque en 20', () => {
+    const o = { min: 0, allowEmpty: true, start: 20 }
+    expect(stepValue('60', -1, 2.5, o)).toBe('57.5')
+    expect(stepValue('0', -1, 2.5, o)).toBe('')
+    expect(stepValue('', 1, 2.5, o)).toBe('20')
+    expect(stepValue('62,5', 1, 2.5, o)).toBe('65')
   })
 })
