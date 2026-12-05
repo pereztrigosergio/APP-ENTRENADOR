@@ -15,7 +15,7 @@ export default function SessionDetail({ row, client, onBack }: { row: SessionRow
 
   useEffect(() => {
     clientSessionSets(row.log_id as string)
-      .then(r => { setSets(r); if (r[0]) setOpen([r[0].item_id]) })
+      .then(r => { setSets(r); setOpen(Array.from(new Set(r.map(x => x.item_id)))) })
       .catch(e => setError((e as Error).message))
   }, [row.log_id])
 
@@ -40,6 +40,13 @@ export default function SessionDetail({ row, client, onBack }: { row: SessionRow
       {row.status !== 'done' && <p className="hint">Esta sesión aún no está terminada.</p>}
       {sets && sets.length === 0 && <p className="hint">El cliente todavía no ha empezado esta sesión.</p>}
 
+      {sets && sets.length > 0 && (
+        <div className="stats3">
+          <div className="stat"><small>Series</small><b>{sets.filter(x => x.done).length}/{sets.length}</b></div>
+          <div className="stat"><small>Volumen</small><b>{formatKg(sets.reduce((a, x) => a + (x.done && x.reps_done && x.weight_done ? x.reps_done * x.weight_done : 0), 0))} kg</b></div>
+          <div className="stat"><small>Marcas</small><b>{new Set(sets.filter(x => x.is_pr).map(x => x.item_id)).size}</b></div>
+        </div>
+      )}
       {items.map(id => {
         const rows = sets!.filter(s => s.item_id === id)
         const head = rows[0]

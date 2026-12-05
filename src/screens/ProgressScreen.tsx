@@ -6,6 +6,7 @@ import {
 import SessionDetail from './SessionDetail'
 import MonthVolume, { WeekVolume } from './VolumePanel'
 import OverviewPanel from './OverviewPanel'
+import MonthsView from './MonthsView'
 import ChartsPanel from './ChartsPanel'
 
 const DOW = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
@@ -47,7 +48,7 @@ export default function ProgressScreen({ client }: { client: { id: string; name:
     <>
       <div className="seg wide4" role="group" aria-label="Vista">
         <button aria-pressed={view === 'resumen'} onClick={() => setView('resumen')}>Resumen</button>
-        <button aria-pressed={view === 'semanas'} onClick={() => setView('semanas')}>Semanas</button>
+        <button aria-pressed={view === 'semanas'} onClick={() => setView('semanas')}>Meses</button>
         <button aria-pressed={view === 'graficas'} onClick={() => setView('graficas')}>Gráficas</button>
         <button aria-pressed={view === 'calendario'} onClick={() => setView('calendario')}>Calendario</button>
       </div>
@@ -55,52 +56,7 @@ export default function ProgressScreen({ client }: { client: { id: string; name:
       {view === 'graficas' && <ChartsPanel clientId={client.id} />}
       {view === 'resumen' && <OverviewPanel clientId={client.id} sessions={sessions} />}
 
-      {view === 'semanas' && (() => {
-        const idx = Math.max(0, weeks.findIndex(w => w.week_id === weekId))
-        const week = weeks[idx]
-        const done = week.sessions.filter(s => s.status === 'done').length
-        return (
-          <>
-            <div className="calhead" style={{ marginTop: 8 }}>
-              <div>
-                <h2>Semana {week.week_number}</h2>
-                <span className="muted small-text">{done} de {week.sessions.length} sesiones hechas</span>
-              </div>
-              <div>
-                <button className="iconbtn" aria-label="Semana anterior" disabled={idx === 0} style={{ opacity: idx === 0 ? 0.3 : 1 }} onClick={() => setWeekId(weeks[idx - 1].week_id)}><Arrow left /></button>
-                <button className="iconbtn" aria-label="Semana siguiente" disabled={idx === weeks.length - 1} style={{ opacity: idx === weeks.length - 1 ? 0.3 : 1 }} onClick={() => setWeekId(weeks[idx + 1].week_id)}><Arrow left={false} /></button>
-              </div>
-            </div>
-            <div className="block" style={{ marginTop: 8 }}>
-              {week.sessions.map(s => {
-                const k = sessionDay(s)
-                const f = FEELINGS.find(x => x[0] === s.feeling)
-                return (
-                  <div className="sesscard" key={s.session_id}>
-                    <button className="sess-main" disabled={!s.log_id} onClick={() => setDetail(s)}>
-                      <span>
-                        <span className="card-main" style={{ display: 'block' }}>{s.title}</span>
-                        <span className="muted small-text">
-                          {k ? (k === todayIso() && s.status !== 'done' ? 'Hoy' : formatDay(k)) : 'Sin día elegido'}
-                          {s.sets_total > 0 && ' · ' + s.sets_done + '/' + s.sets_total + ' series'}
-                        </span>
-                      </span>
-                      <span className={'state state-' + s.status}>{sessionStatusLabel(s)}</span>
-                    </button>
-                    {s.status === 'done' && f && (
-                      <div className="feelbox">
-                        <b>Sensación: {f[2]}</b>
-                        {s.feeling_note && <span>{s.feeling_note}</span>}
-                      </div>
-                    )}
-                  </div>
-                )
-              })}
-            </div>
-            <WeekVolume clientId={client.id} weekId={week.week_id} />
-          </>
-        )
-      })()}
+      {view === 'semanas' && <MonthsView sessions={sessions} clientId={client.id} onOpen={setDetail} />}
 
       {view === 'calendario' && (() => {
         const today = todayIso()

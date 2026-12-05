@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { normalizePublicId, friendlyError, ageFromBirthDate, parseReps, describeItem, firstNumber, buildSetRows, toUi, fromUi, pickLast, describeLast, diffLabels, monthGrid, weekRange, sessionDay, dateKey, groupLabel, formatSets, fold, groupByWeek, sessionStatusLabel, currentWeekIndex, weekSummary, adherence, volumeDelta, avgFeeling, periodStart, seriesFor, stepValue, type HistPoint, type HistoryRow, type SessionRow } from './helpers'
+import { normalizePublicId, friendlyError, ageFromBirthDate, parseReps, describeItem, firstNumber, buildSetRows, toUi, fromUi, pickLast, describeLast, diffLabels, monthGrid, weekRange, sessionDay, dateKey, groupLabel, formatSets, fold, groupByWeek, sessionStatusLabel, currentWeekIndex, weekSummary, adherence, volumeDelta, avgFeeling, periodStart, seriesFor, stepValue, deltaText, MEASURES, monthWeeks, weekLabel, bucketByMonthWeek, type HistPoint, type HistoryRow, type SessionRow } from './helpers'
 
 describe('normalizePublicId', () => {
   it('acepta con o sin # y en minúsculas', () => {
@@ -224,5 +224,35 @@ describe('stepValue', () => {
     expect(stepValue('0', -1, 2.5, o)).toBe('')
     expect(stepValue('', 1, 2.5, o)).toBe('20')
     expect(stepValue('62,5', 1, 2.5, o)).toBe('65')
+  })
+})
+
+describe('medidas', () => {
+  it('deltaText', () => {
+    expect(deltaText(81, 82.5)).toBe('−1,5')
+    expect(deltaText(83, 82)).toBe('+1')
+    expect(deltaText(82, 82)).toBe('')
+    expect(deltaText(null, 82)).toBe('')
+  })
+  it('cada medida tiene una descripción de cómo se mide', () => {
+    for (const m of MEASURES) expect(m.help.length, m.key).toBeGreaterThan(20)
+  })
+})
+
+describe('meses y semanas', () => {
+  it('noviembre 2026 tiene 6 semanas que van de lunes a domingo', () => {
+    const w = monthWeeks(2026, 10)
+    expect(w).toHaveLength(6)
+    expect(w[0]).toEqual({ start: '2026-10-26', end: '2026-11-01' })
+    expect(w[5]).toEqual({ start: '2026-11-30', end: '2026-12-06' })
+  })
+  it('weekLabel', () => {
+    expect(weekLabel('2026-11-23', '2026-11-29')).toBe('23 nov – 29 nov')
+  })
+  it('bucketByMonthWeek reparte por semana y descarta lo de otros meses', () => {
+    const b = bucketByMonthWeek(['2026-11-01', '2026-11-25', '2026-12-02', null], d => d, 2026, 10)
+    expect(b[0].items).toEqual(['2026-11-01'])
+    expect(b[4].items).toEqual(['2026-11-25'])
+    expect(b.flatMap(x => x.items)).toHaveLength(2)
   })
 })

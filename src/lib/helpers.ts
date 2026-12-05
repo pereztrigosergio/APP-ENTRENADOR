@@ -425,3 +425,60 @@ export function stepValue(value: string, delta: number, step: number, o: { min: 
   if (o.max !== undefined && next > o.max) return String(o.max)
   return String(next)
 }
+
+// ---------- Medidas corporales ----------
+export type MeasureKey = 'weight_kg' | 'neck_cm' | 'chest_cm' | 'waist_cm' | 'hips_cm' | 'arm_cm' | 'thigh_cm' | 'calf_cm'
+export type Measure = { measured_on: string } & Record<MeasureKey, number | null>
+
+export const MEASURES: { key: MeasureKey; label: string; unit: string; help: string; min: number; max: number }[] = [
+  { key: 'weight_kg', label: 'Peso corporal', unit: 'kg', min: 20, max: 400, help: 'Por la mañana, en ayunas y después de ir al baño, con poca ropa.' },
+  { key: 'neck_cm', label: 'Cuello', unit: 'cm', min: 10, max: 100, help: 'Justo debajo de la nuez, con la cinta recta y sin apretar.' },
+  { key: 'chest_cm', label: 'Pecho', unit: 'cm', min: 40, max: 250, help: 'A la altura de los pezones, con los brazos relajados, tras soltar el aire.' },
+  { key: 'waist_cm', label: 'Cintura', unit: 'cm', min: 30, max: 250, help: 'A la altura del ombligo, de pie y relajado, sin meter tripa.' },
+  { key: 'hips_cm', label: 'Cadera', unit: 'cm', min: 40, max: 250, help: 'En la parte más ancha de los glúteos, con los pies juntos.' },
+  { key: 'arm_cm', label: 'Brazo', unit: 'cm', min: 10, max: 100, help: 'Brazo derecho relajado, a mitad entre el hombro y el codo.' },
+  { key: 'thigh_cm', label: 'Muslo', unit: 'cm', min: 20, max: 150, help: 'Pierna derecha, a mitad entre la ingle y la rodilla, de pie.' },
+  { key: 'calf_cm', label: 'Gemelo', unit: 'cm', min: 15, max: 100, help: 'Pierna derecha, en la parte más ancha de la pantorrilla, de pie.' }
+]
+
+/** Diferencia con la medida anterior, p. ej. «−1,5». Vacío si falta alguna. */
+export function deltaText(cur: number | null, prev: number | null): string {
+  if (cur === null || prev === null || cur === prev) return ''
+  const d = Math.round((cur - prev) * 10) / 10
+  return (d > 0 ? '+' : '−') + String(Math.abs(d)).replace('.', ',')
+}
+
+// ---------- Meses y semanas con fechas ----------
+const parseKey = (k: string): Date => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d) }
+const addDays = (d: Date, n: number): Date => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)
+
+/** Semanas (lunes a domingo) que tocan un mes. start y end son fechas YYYY-MM-DD incluidas. */
+export function monthWeeks(year: number, month: number): { start: string; end: string }[] {
+  const last = new Date(year, month + 1, 0)
+  let mon = new Date(year, month, 1 - ((new Date(year, month, 1).getDay() + 6) % 7))
+  const out: { start: string; end: string }[] = []
+  while (mon <= last) {
+    out.push({ start: dateKey(mon), end: dateKey(addDays(mon, 6)) })
+    mon = addDays(mon, 7)
+  }
+  return out
+}
+
+export function weekLabel(start: string, end: string): string {
+  const f = (k: string) => parseKey(k).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', '')
+  return f(start) + ' – ' + f(end)
+}
+
+/** Reparte elementos con fecha en las semanas de un mes; solo entran los que caen dentro del mes. */
+export function bucketByMonthWeek<T>(items: T[], dayOf: (t: T) => string | null, year: number, month: number): { start: string; end: string; items: T[] }[] {
+  const weeks = monthWeeks(year, month).map(w => ({ ...w, items: [] as T[] }))
+  const prefix = year + '-' + String(month + 1).padStart(2, '0')
+  for (const it of items) {
+    const d = dayOf(it)
+    if (!d || !d.startsWith(prefix)) continue
+    weeks.find(w => d >= w.start && d <= w.end)?.items.push(it)
+  }
+  return weeks
+}
+
+export const dayRange = (start: string, end: string): [Date, Date] => [parseKey(start), addDays(parseKey(end), 1)]

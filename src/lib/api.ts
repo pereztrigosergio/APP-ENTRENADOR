@@ -29,7 +29,7 @@ export async function saveDetails(d: Details): Promise<void> {
 }
 
 // ---------- Ejercicios y programación (entrenador) ----------
-import type { Exercise, Item, Week, ProgWeek, SessionLog, SetRow, HistoryRow, SessionRow, DetailSet, VolumeRow, ProgressRow, HistPoint, ExerciseSummary, WeekPoint, LastMap } from './helpers'
+import type { Exercise, Item, Week, ProgWeek, SessionLog, SetRow, HistoryRow, SessionRow, DetailSet, VolumeRow, ProgressRow, HistPoint, ExerciseSummary, WeekPoint, LastMap, Measure } from './helpers'
 
 type Res<T> = { data: T | null; error: { message: string } | null }
 
@@ -206,3 +206,16 @@ export async function loadLast(exerciseIds: string[], excludeLogId?: string): Pr
 export const reorderItems = async (orderedIds: string[]): Promise<void> => {
   await Promise.all(orderedIds.map((id, i) => done(supabase.from('program_items').update({ position: i + 1 }).eq('id', id))))
 }
+
+// ---------- Medidas corporales ----------
+const MEASURE_COLS = 'measured_on, weight_kg, neck_cm, chest_cm, waist_cm, hips_cm, arm_cm, thigh_cm, calf_cm'
+export const myMeasures = () => ok<Measure[]>(supabase.from('body_measures').select(MEASURE_COLS).order('measured_on', { ascending: false }))
+export const saveMeasure = (m: Partial<Measure> & { measured_on: string }) =>
+  done(supabase.from('body_measures').upsert(m, { onConflict: 'client_id,measured_on' }))
+export async function getShareMeasures(userId: string): Promise<boolean> {
+  const { data } = await supabase.from('client_details').select('share_measures').eq('user_id', userId).maybeSingle()
+  return !!(data as { share_measures?: boolean } | null)?.share_measures
+}
+export const setShareMeasures = (userId: string, value: boolean) =>
+  done(supabase.from('client_details').upsert({ user_id: userId, share_measures: value }, { onConflict: 'user_id' }))
+export const clientMeasures = (clientId: string) => rpc<Measure[]>('client_measures', { p_client: clientId })

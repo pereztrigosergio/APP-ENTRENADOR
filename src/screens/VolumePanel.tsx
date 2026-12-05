@@ -78,3 +78,20 @@ export default function MonthVolume({ clientId }: { clientId: string }) {
     </section>
   )
 }
+
+/** Volumen entre dos fechas (semana o mes), con título opcional. */
+export function RangeVolume({ clientId, from, to, title }: { clientId: string; from: Date; to: Date; title?: string }) {
+  const [rows, setRows] = useState<VolumeRow[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  useEffect(() => {
+    setRows(null); setError(null)
+    clientVolume(clientId, from, to).then(setRows).catch(e => setError((e as Error).message))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clientId, from.getTime(), to.getTime()])
+  return (
+    <section>
+      {title && <p className="sec-title">{title}</p>}
+      <VolumeBars rows={rows} error={error} />
+    </section>
+  )
+}

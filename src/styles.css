@@ -321,3 +321,34 @@ div.prow { cursor: default; }
 .vtag { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 6px 0 14px; border-radius: 22px; background: var(--tint); color: var(--brand); font-weight: 600; font-size: 0.9rem; }
 .vtag button { width: 36px; height: 36px; border: 0; border-radius: 50%; background: none; color: var(--brand); font-size: 1rem; cursor: pointer; }
 .chipset .dashed { background: none; border: 1.5px dashed var(--muted); color: var(--muted); }
+
+/* ---------- Ficha del cliente, medidas, progreso de sesión ---------- */
+.stats3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 12px; }
+.prog { position: relative; height: 28px; margin: 10px 16px 0; border-radius: 14px; background: var(--soft); overflow: hidden; }
+.prog span { position: absolute; inset: 0 auto 0 0; background: var(--tint); transition: width 0.25s; }
+.prog small { position: relative; display: block; line-height: 28px; text-align: center; font-weight: 700; color: var(--brand); }
+.ficha-head { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+.ficha-head b { display: block; font-size: 1.2rem; }
+.ficha-head small { color: var(--muted); }
+.avatar { width: 52px; height: 52px; border-radius: 50%; background: var(--brand); color: var(--brand-ink); display: grid; place-items: center; font-size: 1.4rem; font-weight: 700; }
+.fcard { margin-bottom: 14px; padding: 14px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--surface); }
+.fcard .data div { grid-template-columns: 100px 1fr; }
+.mlist { display: grid; gap: 4px; margin-top: 8px; }
+.mfield { display: grid; grid-template-columns: 1fr 120px; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); font-weight: 400; }
+.mfield b { display: block; }
+.mfield small { display: block; color: var(--muted); font-size: 0.75rem; }
+.mbox { display: flex; align-items: center; gap: 6px; height: 48px; padding: 0 10px; border-radius: 10px; background: var(--soft); }
+.mbox input { width: 100%; min-width: 0; height: 44px; padding: 0; border: 0; background: none; text-align: right; font: inherit; font-weight: 700; color: var(--ink); }
+.mbox i { font-style: normal; color: var(--muted); font-size: 0.8rem; }
+.mrow { border-bottom: 1px solid var(--line); }
+.mrow summary { display: flex; justify-content: space-between; align-items: center; min-height: 48px; cursor: pointer; list-style: none; }
+.mrow summary::-webkit-details-marker { display: none; }
+.mrow p { margin: 0 0 10px; }
+.mdelta { color: var(--muted); font-weight: 600; }
+
+/* ---------- Novedades y meses ---------- */
+.dialog.tall { max-height: 85vh; overflow-y: auto; }
+.news { margin: 0; padding-left: 20px; display: grid; gap: 10px; }
+.listwrap { margin: 0 -20px; }
+.wkgroup { margin-top: 8px; border-top: 1px solid var(--line); }
+.wkhead { width: 100%; display: flex; align-items: center; justify-content: space-between; min-height: 64px; padding: 0; border: 0; background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }

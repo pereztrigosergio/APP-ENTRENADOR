@@ -6,6 +6,7 @@ import ConfirmDialog, { type Ask } from '../components/ConfirmDialog'
 import ProgramScreen from './ProgramScreen'
 import ProgressScreen from './ProgressScreen'
 import SharedData from './SharedData'
+import MeasuresView from './MeasuresView'
 
 type Tab = 'programa' | 'progreso' | 'datos'
 
@@ -39,10 +40,20 @@ export default function ClientScreen({ row, onBack }: { row: ClientRow; onBack: 
       {tab === 'progreso' && <ProgressScreen client={client} />}
       {tab === 'datos' && (
         <>
-          <p className="muted small-text">ID: {row.public_id}</p>
-          <SharedData r={row} />
+          <div className="ficha-head">
+            <span className="avatar" aria-hidden="true">{row.name.trim().charAt(0).toUpperCase()}</span>
+            <span><b>{row.name}</b><small>{row.public_id}</small></span>
+          </div>
+          <section className="fcard">
+            <p className="sec-title" style={{ margin: '0 0 8px' }}>DATOS PERSONALES</p>
+            <SharedData r={row} />
+          </section>
+          <section className="fcard">
+            <p className="sec-title" style={{ margin: '0 0 8px' }}>MEDIDAS CORPORALES</p>
+            <MeasuresView clientId={row.client_id} />
+          </section>
           {error && <p className="msg error" role="alert">{error}</p>}
-          <button className="small danger" style={{ marginTop: 24 }} onClick={() => setAsk({
+          <button className="small danger" style={{ marginTop: 8 }} onClick={() => setAsk({
             title: '¿Quitar cliente?',
             text: 'Dejarás de entrenar a ' + row.name + ' y no verás sus datos.',
             confirmLabel: 'Quitar cliente',

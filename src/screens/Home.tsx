@@ -6,7 +6,10 @@ import ClientsScreen from './ClientsScreen'
 import MyDataScreen from './MyDataScreen'
 import ExercisesScreen from './ExercisesScreen'
 import ChartsPanel from './ChartsPanel'
+import MeasuresScreen from './MeasuresScreen'
 import SubScreen from '../components/SubScreen'
+import WhatsNew from '../components/WhatsNew'
+import { APP_VERSION } from '../version'
 import ClientScreen from './ClientScreen'
 import TrainingScreen from './TrainingScreen'
 
@@ -20,7 +23,7 @@ const ICONS: Record<string, string> = {
 }
 
 type Tab = 'clientes' | 'entrenos' | 'perfil'
-type Sub = 'ejercicios' | 'datos' | 'progreso'
+type Sub = 'ejercicios' | 'datos' | 'progreso' | 'medidas'
 
 export default function Home({ userId }: { userId: string }) {
   const [profile, setProfile] = useState<Profile | null>(null)
@@ -28,6 +31,8 @@ export default function Home({ userId }: { userId: string }) {
   const [tab, setTab] = useState<Tab | null>(null)
   const [program, setProgram] = useState<ClientRow | null>(null)
   const [sub, setSub] = useState<Sub | null>(null)
+  const [news, setNews] = useState(() => { try { return localStorage.getItem('entrenos.version') !== APP_VERSION } catch { return false } })
+  const closeNews = () => { try { localStorage.setItem('entrenos.version', APP_VERSION) } catch { /* sin almacenamiento */ } setNews(false) }
 
   useEffect(() => {
     supabase.from('profiles').select('id, role, public_id, name').eq('id', userId).single()
@@ -59,12 +64,13 @@ export default function Home({ userId }: { userId: string }) {
         {sub ? (
           <SubScreen back="Perfil" onBack={() => setSub(null)}>
             {sub === 'ejercicios' && <ExercisesScreen />}
+            {sub === 'medidas' && <MeasuresScreen userId={profile.id} />}
             {sub === 'datos' && <MyDataScreen userId={profile.id} />}
             {sub === 'progreso' && (<><h1 className="brand">Mi progreso</h1><ChartsPanel clientId={null} /></>)}
           </SubScreen>
         ) : (
           <div key={active + (program ? 'p' : '')} className={program ? 'slide' : 'fade'}>
-            {active === 'perfil' && <ProfileScreen profile={profile} onOpen={setSub} />}
+            {active === 'perfil' && <ProfileScreen profile={profile} onOpen={setSub} onNews={() => setNews(true)} />}
             {active === 'clientes' && !program && <ClientsScreen onOpen={setProgram} />}
             {active === 'clientes' && program && <ClientScreen row={program} onBack={() => setProgram(null)} />}
             {active === 'entrenos' && <TrainingScreen />}
@@ -79,6 +85,7 @@ export default function Home({ userId }: { userId: string }) {
           </button>
         ))}
       </nav>
+      {news && <WhatsNew role={profile.role} onClose={closeNews} />}
     </>
   )
 }

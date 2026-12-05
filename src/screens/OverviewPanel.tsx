@@ -54,7 +54,7 @@ export default function OverviewPanel({ clientId, sessions }: { clientId: string
         })}
       </div>
 
-      <p className="sec-title">VOLUMEN: SEMANA {cur.week_number}{prev ? ' FRENTE A LA ' + prev.week_number : ''}</p>
+      <p className="sec-title">VOLUMEN: ESTA SEMANA{prev ? ' FRENTE A LA ANTERIOR' : ''}</p>
       {now && deltas.length === 0 && <p className="hint">Todavía no hay series hechas esta semana.</p>}
       {deltas.map(d => (
         <div className="volrow delta" key={d.muscle_group}>

@@ -104,14 +104,26 @@ export default function SessionScreen({ session, log: initialLog, onBack }: { se
     setRows(rows => rows && rows.map(x => (x === r ? { ...x, repsStr: String(l.reps), weightStr: l.weight === null ? '' : String(l.weight) } : x)))
   }
 
+  /** Marca o desmarca una serie; al terminar todas las de un ejercicio se abre el siguiente (el anterior sigue abierto). */
+  function toggleDone(r: Row) {
+    update(r, { done: !r.done })
+    if (r.done || !rows) return
+    const left = rows.filter(x => x.item_id === r.item_id && x !== r && !x.done).length
+    if (left > 0) return
+    const i = session.items.findIndex(x => x.id === r.item_id)
+    const next = session.items[i + 1]
+    if (next) setOpenIds(ids => (ids.includes(next.id) ? ids : [...ids, next.id]))
+  }
+
+  /** La serie nueva sale con los kilos y repeticiones que ya tiene escritos la última serie. */
   function addExtra(itemId: string) {
     setRows(rows => {
       if (!rows) return rows
       const lastRow = rows.filter(x => x.item_id === itemId).slice(-1)[0]
-      const extra: Row = toUi({
-        item_id: itemId, exercise_id: lastRow.exercise_id, set_number: lastRow.set_number + 1,
-        prescribed_reps: null, prescribed_weight: null, reps_done: lastRow.reps_done, weight_done: lastRow.weight_done, done: false
-      })
+      const extra: Row = {
+        ...toUi({ item_id: itemId, exercise_id: lastRow.exercise_id, set_number: lastRow.set_number + 1, prescribed_reps: null, prescribed_weight: null, reps_done: null, weight_done: null, done: false }),
+        repsStr: lastRow.repsStr, weightStr: lastRow.weightStr
+      }
       const idx = rows.lastIndexOf(lastRow)
       return [...rows.slice(0, idx + 1), extra, ...rows.slice(idx + 1)]
     })
@@ -136,6 +148,12 @@ export default function SessionScreen({ session, log: initialLog, onBack }: { se
           {started && !finishing ? <button className="textbtn" onClick={() => setFinishing(true)}>{isDone ? 'Sensaciones' : 'Terminar'}</button> : <span style={{ width: 44 }} />}
         </div>
 
+        {started && !finishing && (
+          <div className="prog" role="progressbar" aria-valuemin={0} aria-valuemax={rows!.length} aria-valuenow={rows!.filter(x => x.done).length}>
+            <span style={{ width: (rows!.length ? (rows!.filter(x => x.done).length / rows!.length) * 100 : 0) + '%' }} />
+            <small>{rows!.filter(x => x.done).length}/{rows!.length} series</small>
+          </div>
+        )}
         {msg && <p className={'msg ' + msg.kind} style={{ margin: 16 }} role={msg.kind === 'error' ? 'alert' : undefined}>{msg.text}</p>}
 
         {rows !== null && !started && (
@@ -194,7 +212,7 @@ export default function SessionScreen({ session, log: initialLog, onBack }: { se
                           : <span className="last">—</span>)}
                       <input inputMode="numeric" aria-label={'Repeticiones serie ' + r.set_number} value={r.repsStr} onChange={e => editValue(r, 'repsStr', e.target.value)} />
                       <input inputMode="decimal" aria-label={'Kilos serie ' + r.set_number} value={r.weightStr} onChange={e => editValue(r, 'weightStr', e.target.value)} />
-                      <button className="chk" aria-pressed={r.done} aria-label={'Confirmar serie ' + r.set_number} onClick={() => update(r, { done: !r.done })}><Check /></button>
+                      <button className="chk" aria-pressed={r.done} aria-label={'Confirmar serie ' + r.set_number} onClick={() => toggleDone(r)}><Check /></button>
                     </div>
                   ))}
                   <p className="hintline">Toca ✓ para confirmar la serie. Si cambias un valor, las series siguientes lo heredan. Toca «Última vez» para copiar lo que hiciste.</p>
