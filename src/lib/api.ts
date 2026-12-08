@@ -45,19 +45,19 @@ async function done(p: PromiseLike<{ error: { message: string } | null }>): Prom
 }
 
 export const listExercises = () =>
-  ok<Exercise[]>(supabase.from('exercises').select('id, name, muscle_group, secondary_groups, default_variants').order('name'))
+  ok<Exercise[]>(supabase.from('exercises').select('id, name, muscle_group, secondary_groups, default_variants, default_sets, default_reps').order('name'))
 
 export async function createExercise(name: string, muscleGroup: string | null, secondary: string[] = []): Promise<Exercise> {
   return ok<Exercise>(
     supabase.from('exercises').insert({ name: name.trim(), muscle_group: muscleGroup, secondary_groups: secondary })
-      .select('id, name, muscle_group, secondary_groups, default_variants').single()
+      .select('id, name, muscle_group, secondary_groups, default_variants, default_sets, default_reps').single()
   )
 }
 
 export const addExercises = (rows: { name: string; muscle_group: string; secondary_groups: string[] }[]) =>
   done(supabase.from('exercises').insert(rows))
 
-export const updateExercise = (id: string, patch: { name?: string; muscle_group?: string | null; secondary_groups?: string[]; default_variants?: string[] }) =>
+export const updateExercise = (id: string, patch: { name?: string; muscle_group?: string | null; secondary_groups?: string[]; default_variants?: string[]; default_sets?: number | null; default_reps?: string | null }) =>
   done(supabase.from('exercises').update(patch).eq('id', id))
 
 export const deleteExercise = (id: string) => done(supabase.from('exercises').delete().eq('id', id))
@@ -230,3 +230,6 @@ export async function exportSets(clientId: string | null): Promise<ExportRow[]> 
   }
   return all
 }
+
+export const updateItemFields = (id: string, patch: { sets?: number; reps?: string; weight_kg?: number | null }) =>
+  done(supabase.from('program_items').update(patch).eq('id', id))

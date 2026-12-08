@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { toCsv } from './csv'
-import { normalizePublicId, friendlyError, ageFromBirthDate, parseReps, describeItem, firstNumber, buildSetRows, toUi, fromUi, pickLast, describeLast, diffLabels, monthGrid, weekRange, sessionDay, dateKey, groupLabel, formatSets, fold, groupByWeek, sessionStatusLabel, currentWeekIndex, weekSummary, adherence, volumeDelta, avgFeeling, periodStart, seriesFor, stepValue, deltaText, MEASURES, monthWeeks, weekLabel, bucketByMonthWeek, type HistPoint, type HistoryRow, type SessionRow } from './helpers'
+import { normalizePublicId, friendlyError, ageFromBirthDate, parseReps, describeItem, firstNumber, buildSetRows, toUi, fromUi, pickLast, describeLast, diffLabels, monthGrid, weekRange, sessionDay, dateKey, groupLabel, formatSets, fold, groupByWeek, sessionStatusLabel, currentWeekIndex, weekSummary, adherence, volumeDelta, avgFeeling, periodStart, seriesFor, stepValue, deltaText, MEASURES, initialPrescription, plannedVolume, monthWeeks, weekLabel, bucketByMonthWeek, type HistPoint, type HistoryRow, type SessionRow } from './helpers'
 
 describe('normalizePublicId', () => {
   it('acepta con o sin # y en minúsculas', () => {
@@ -261,5 +261,26 @@ describe('meses y semanas', () => {
 describe('csv', () => {
   it('usa ; y coma decimal, escapa comillas y saltos', () => {
     expect(toCsv([['a;b', 62.5, true, null, 'di "hola"']])).toBe('"a;b";62,5;Sí;;"di ""hola"""')
+  })
+})
+
+describe('programar', () => {
+  const item = (id: string, ex: string, pos: number, sets: number, reps: string, kg: number | null) => ({ id, position: pos, exercise_id: ex, sets, reps, weight_kg: kg, note: null, item_variants: [] })
+  const weeks = [
+    { id: 'w1', week_number: 1, visible: true, program_sessions: [{ id: 's1', position: 1, title: 'A', program_items: [item('i1', 'sq', 1, 4, '8', 50)] }] },
+    { id: 'w2', week_number: 2, visible: true, program_sessions: [{ id: 's2', position: 1, title: 'A', program_items: [item('i2', 'sq', 1, 5, '5', 60)] }] }
+  ]
+  it('usa lo último que se le puso al cliente', () => {
+    expect(initialPrescription('sq', weeks)).toEqual({ sets: 5, reps: '5', weight_kg: 60 })
+  })
+  it('si no hay, las series y repeticiones habituales del ejercicio, sin kilos', () => {
+    expect(initialPrescription('pb', weeks, { default_sets: 4, default_reps: '8-10' })).toEqual({ sets: 4, reps: '8-10', weight_kg: null })
+    expect(initialPrescription('pb', weeks)).toEqual({ sets: 3, reps: '10', weight_kg: null })
+  })
+  it('volumen programado reparte principal y secundarios', () => {
+    const ex = [{ id: 'sq', name: 'Sentadilla', muscle_group: 'cuadriceps', secondary_groups: ['gluteos'], default_variants: [], default_sets: null, default_reps: null }]
+    const v = plannedVolume(weeks[1].program_sessions, ex)
+    expect(v[0]).toEqual({ muscle_group: 'cuadriceps', sets_done: 5, tonnage: 1500 })
+    expect(v[1]).toEqual({ muscle_group: 'gluteos', sets_done: 2.5, tonnage: 0 })
   })
 })

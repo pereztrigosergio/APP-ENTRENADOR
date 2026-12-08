@@ -48,7 +48,7 @@ export function normalizePublicId(input: string): string | null {
   return /^#[A-HJKMNP-Z2-9]{5}$/.test(id) ? id : null
 }
 
-export type Exercise = { id: string; name: string; muscle_group: string | null; secondary_groups: string[]; default_variants: string[] }
+export type Exercise = { id: string; name: string; muscle_group: string | null; secondary_groups: string[]; default_variants: string[]; default_sets: number | null; default_reps: string | null }
 export type Variant = { id: string; exercise_id: string }
 export type Item = {
   id: string
@@ -494,4 +494,39 @@ export const EXPORT_HEADER = ['Fecha', 'Sesión', 'Ejercicio', 'Grupo', 'Serie',
 export function exportRow(r: ExportRow): (string | number | boolean | null)[] {
   return [r.session_day, r.session_title, r.exercise_name, r.muscle_group ? groupLabel(r.muscle_group) : '', r.set_number,
     r.prescribed_reps, r.prescribed_weight, r.reps_done, r.weight_done, r.done]
+}
+
+// ---------- Programar: valores iniciales y volumen programado ----------
+/** Series, repeticiones y kilos con los que entra un ejercicio: lo último que se le puso a ese cliente, o las series y repeticiones habituales. */
+export function initialPrescription(
+  exerciseId: string, weeks: Week[], ex?: { default_sets: number | null; default_reps: string | null }
+): { sets: number; reps: string; weight_kg: number | null } {
+  const ordered = [...weeks].sort((a, b) => b.week_number - a.week_number)
+  for (const w of ordered) {
+    for (const s of [...w.program_sessions].sort((a, b) => b.position - a.position)) {
+      for (const i of [...s.program_items].sort((a, b) => b.position - a.position)) {
+        if (i.exercise_id === exerciseId) return { sets: i.sets, reps: i.reps, weight_kg: i.weight_kg }
+      }
+    }
+  }
+  if (ex && ex.default_sets && ex.default_reps) return { sets: ex.default_sets, reps: ex.default_reps, weight_kg: null }
+  return { sets: 3, reps: '10', weight_kg: null }
+}
+
+/** Volumen programado: series por grupo (principal 1, secundario 0,5) y kilos totales (series × reps × peso). */
+export function plannedVolume(sessions: Session[], exercises: Exercise[]): VolumeRow[] {
+  const by = new Map<string, { sets: number; tonnage: number }>()
+  const add = (g: string, sets: number, ton: number) => {
+    const cur = by.get(g) ?? { sets: 0, tonnage: 0 }
+    by.set(g, { sets: cur.sets + sets, tonnage: cur.tonnage + ton })
+  }
+  for (const s of sessions) {
+    for (const i of s.program_items) {
+      const ex = exercises.find(x => x.id === i.exercise_id)
+      if (!ex) continue
+      add(ex.muscle_group ?? 'sin_grupo', i.sets, i.sets * firstNumber(i.reps) * (i.weight_kg ?? 0))
+      for (const g of ex.secondary_groups) add(g, i.sets * 0.5, 0)
+    }
+  }
+  return [...by].map(([muscle_group, v]) => ({ muscle_group, sets_done: v.sets, tonnage: v.tonnage })).sort((a, b) => b.sets_done - a.sets_done)
 }

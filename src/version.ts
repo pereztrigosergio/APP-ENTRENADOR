@@ -1,11 +1,20 @@
 // Al publicar una actualización: sube APP_VERSION y añade una entrada ARRIBA en CHANGELOG.
 // El aviso de novedades sale una sola vez por dispositivo y versión.
-export const APP_VERSION = '1.2'
+export const APP_VERSION = '1.3'
 
 export type Note = { text: string; for?: 'trainer' | 'client' }
 export type Release = { version: string; date: string; notes: Note[] }
 
 export const CHANGELOG: Release[] = [
+  {
+    version: '1.3',
+    date: '8 dic 2026',
+    notes: [
+      { text: 'Al programar ves las series de cada sesión y el volumen por músculo de la semana, que se actualiza según añades ejercicios.', for: 'trainer' },
+      { text: 'Cambia series, repeticiones y kilos directamente en cada ejercicio, sin abrirlo.', for: 'trainer' },
+      { text: 'Al añadir un ejercicio sale con lo último que le pusiste a ese cliente (series, repeticiones y kilos), o con las series y repeticiones habituales de ese ejercicio.', for: 'trainer' }
+    ]
+  },
   {
     version: '1.2',
     date: '8 dic 2026',

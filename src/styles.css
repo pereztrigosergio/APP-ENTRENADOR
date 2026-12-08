@@ -387,3 +387,13 @@ div.prow { cursor: default; }
   .srow:hover, .clientcard:hover, .pickrow:hover, .menurow:hover, .wkhead:hover, .grp-head:hover, .ex-head:hover, .prow:hover, .sess-main:hover { background: var(--soft); }
   .btn:hover, .small:hover { filter: brightness(0.96); }
 }
+
+/* ---------- Edición rápida en la fila ---------- */
+.prow2 { border-top: 1px solid var(--line); padding: 2px 14px 12px; }
+.prow2-name { width: 100%; display: grid; grid-template-columns: 28px 1fr 20px; gap: 10px; align-items: center; min-height: 56px; padding: 0; border: 0; background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.prow2-name b { display: block; font-size: 1rem; }
+.prow2-name small { font-size: 0.8rem; }
+.ifields { display: grid; grid-template-columns: 1fr 1.3fr 1.2fr; gap: 8px; padding-left: 38px; }
+.ifield { display: grid; gap: 2px; font-size: 0.7rem; color: var(--muted); font-weight: 400; }
+.ifield input { height: 44px; width: 100%; min-width: 0; padding: 0; border: 0; border-radius: 8px; background: var(--soft); text-align: center; font: inherit; font-size: 1rem; font-weight: 700; color: var(--ink); }
+.ifield input:focus { background: var(--surface); box-shadow: inset 0 0 0 2px var(--brand); }

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { clientVolume, clientWeekVolume } from '../lib/api'
 import { formatKg, formatSets, groupLabel, monthRange, type VolumeRow } from '../lib/helpers'
 
-export function VolumeBars({ rows, error }: { rows: VolumeRow[] | null; error: string | null }) {
+export function VolumeBars({ rows, error, note }: { rows: VolumeRow[] | null; error: string | null; note?: string }) {
   const max = Math.max(1, ...(rows ?? []).map(r => r.sets_done))
   const total = (rows ?? []).reduce((a, r) => a + r.sets_done, 0)
   const tonnage = (rows ?? []).reduce((a, r) => a + r.tonnage, 0)
@@ -19,7 +19,7 @@ export function VolumeBars({ rows, error }: { rows: VolumeRow[] | null; error: s
         </div>
       ))}
       {rows && rows.length > 0 && (
-        <p className="hint">Total: {formatSets(total)} series · {formatKg(tonnage)} kg movidos. Cada serie hecha suma 1 al grupo principal y 0,5 a cada secundario.</p>
+        <p className="hint">Total: {formatSets(total)} series · {formatKg(tonnage)} kg movidos. {note ?? 'Cada serie hecha suma 1 al grupo principal y 0,5 a cada secundario.'}</p>
       )}
       {sorted.some(r => r.muscle_group === 'sin_grupo') && (
         <p className="hint">«Sin grupo»: asigna el grupo de esos ejercicios en la pestaña Ejercicios.</p>

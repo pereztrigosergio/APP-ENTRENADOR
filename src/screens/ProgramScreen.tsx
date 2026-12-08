@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
   addSession, setWeekVisible, copyWeek, createExercise, createWeek, deleteItem, deleteSession, deleteWeek,
-  listExercises, loadWeeks, renameSession, reorderItems, saveItem, updateExercise
+  listExercises, loadWeeks, renameSession, reorderItems, saveItem, updateExercise, updateItemFields
 } from '../lib/api'
-import { describeItem, type Exercise, type Item, type Session, type Week } from '../lib/helpers'
+import { describeItem, formatSets, groupLabel, initialPrescription, parseReps, plannedVolume, type Exercise, type Item, type Session, type Week } from '../lib/helpers'
 import ConfirmDialog, { type Ask } from '../components/ConfirmDialog'
 import ExercisePicker from './ExercisePicker'
 import ItemEditor from './ItemEditor'
+import InlineField from '../components/InlineField'
+import { VolumeBars } from './VolumePanel'
 
 const Chevron = ({ up }: { up: boolean }) => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={up ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'} /></svg>
@@ -69,8 +71,41 @@ export default function ProgramScreen({ client, onBack, embedded = false }: { cl
       for (const id of ids) {
         pos += 1
         const remembered = (exercises.find(x => x.id === id)?.default_variants ?? []).filter(v => v !== id && exercises.some(y => y.id === v))
-        await saveItem(s.id, pos, { exercise_id: id, sets: 3, reps: '10', weight_kg: null, note: null, variant_ids: remembered }, null)
+        const base = initialPrescription(id, weeks ?? [], exercises.find(x => x.id === id))
+        await saveItem(s.id, pos, { exercise_id: id, sets: base.sets, reps: base.reps, weight_kg: base.weight_kg, note: null, variant_ids: remembered }, null)
       }
+    })
+  }
+
+  const flash = (m: string) => { setError(m); void reload() }
+
+  /** Cambia series, repeticiones o kilos directamente desde la fila y lo recuerda para la próxima vez. */
+  function commitField(item: Item, field: 'sets' | 'reps' | 'weight', raw: string) {
+    setError(null)
+    const patch: { sets?: number; reps?: string; weight_kg?: number | null } = {}
+    if (field === 'sets') {
+      const n = Number(raw)
+      if (!Number.isInteger(n) || n < 1 || n > 20) return flash('Las series deben ser un número entre 1 y 20')
+      patch.sets = n
+    } else if (field === 'reps') {
+      const r = parseReps(raw)
+      if (!r) return flash('Las repeticiones son un número (8) o un rango (8-10)')
+      patch.reps = r
+    } else {
+      const t = raw.trim().replace(',', '.')
+      if (t === '') patch.weight_kg = null
+      else {
+        const w = Number(t)
+        if (Number.isNaN(w) || w < 0 || w > 999) return flash('Los kilos no son válidos')
+        patch.weight_kg = w
+      }
+    }
+    void act(async () => {
+      await updateItemFields(item.id, patch)
+      const ex = exercises.find(x => x.id === item.exercise_id)
+      const sets = patch.sets ?? item.sets
+      const reps = patch.reps ?? item.reps
+      if (ex && (ex.default_sets !== sets || ex.default_reps !== reps)) await updateExercise(ex.id, { default_sets: sets, default_reps: reps })
     })
   }
 
@@ -131,6 +166,12 @@ export default function ProgramScreen({ client, onBack, embedded = false }: { cl
             </details>
           )}
 
+          <details className="prev" open>
+            <summary>Volumen programado de la semana · {formatSets(week.program_sessions.reduce((a, x) => a + x.program_items.reduce((b, i) => b + i.sets, 0), 0))} series</summary>
+            <VolumeBars rows={plannedVolume(week.program_sessions, exercises)} error={null}
+              note="Series programadas: 1 para el grupo principal de cada ejercicio y 0,5 para cada secundario. Los kilos son series × repeticiones × peso." />
+          </details>
+
           {week.program_sessions.map(s => {
             const isClosed = closed.includes(s.id)
             const isOrdering = ordering === s.id
@@ -149,6 +190,11 @@ export default function ProgramScreen({ client, onBack, embedded = false }: { cl
                   <button className="iconbtn" aria-label={isClosed ? 'Desplegar sesión' : 'Plegar sesión'} aria-expanded={!isClosed}
                     onClick={() => setClosed(c => (c.includes(s.id) ? c.filter(x => x !== s.id) : [...c, s.id]))}><Chevron up={!isClosed} /></button>
                 </div>
+                {s.program_items.length > 0 && (
+                  <p className="muted small-text" style={{ margin: '0 14px 8px' }}>
+                    {s.program_items.reduce((a, i) => a + i.sets, 0)} series · {plannedVolume([s], exercises).slice(0, 3).map(r => groupLabel(r.muscle_group) + ' ' + formatSets(r.sets_done)).join(' · ')}
+                  </p>
+                )}
                 {isClosed && <p className="muted small-text" style={{ margin: '0 14px 12px' }}>{s.program_items.length} ejercicio{s.program_items.length === 1 ? '' : 's'}</p>}
                 {!isClosed && (
                   <>
@@ -172,10 +218,21 @@ export default function ProgramScreen({ client, onBack, embedded = false }: { cl
                           </span>
                         </div>
                       ) : (
-                        <button className="prow" key={i.id} onClick={() => setEditing({ item: i, sessionId: s.id })}>
-                          {body}
-                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
-                        </button>
+                        <div className="prow2" key={i.id}>
+                          <button className="prow2-name" onClick={() => setEditing({ item: i, sessionId: s.id })}>
+                            <span className="pnum">{n + 1}</span>
+                            <span className="pmain">
+                              <b>{nameOf(i.exercise_id)}</b>
+                              {hints && <small className="hint-warm">{hints}</small>}
+                            </span>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+                          </button>
+                          <div className="ifields">
+                            <InlineField label="Series" mode="numeric" value={String(i.sets)} onCommit={v => commitField(i, 'sets', v)} />
+                            <InlineField label="Reps" mode="text" value={i.reps} onCommit={v => commitField(i, 'reps', v)} />
+                            <InlineField label="Kg" mode="decimal" placeholder="—" value={i.weight_kg !== null ? String(i.weight_kg) : ''} onCommit={v => commitField(i, 'weight', v)} />
+                          </div>
+                        </div>
                       )
                     })}
                     <div className="pcard-foot">
@@ -225,7 +282,11 @@ export default function ProgramScreen({ client, onBack, embedded = false }: { cl
             const exId = editing.item.exercise_id
             const saved = exercises.find(x => x.id === exId)?.default_variants ?? []
             const same = saved.length === input.variant_ids.length && saved.every(v => input.variant_ids.includes(v))
-            if (!same) await updateExercise(exId, { default_variants: input.variant_ids })
+            const ex = exercises.find(x => x.id === exId)
+            const patch: Parameters<typeof updateExercise>[1] = {}
+            if (!same) patch.default_variants = input.variant_ids
+            if (ex && (ex.default_sets !== input.sets || ex.default_reps !== input.reps)) { patch.default_sets = input.sets; patch.default_reps = input.reps }
+            if (Object.keys(patch).length > 0) await updateExercise(exId, patch)
             setEditing(null)
             await reload()
           }} />
