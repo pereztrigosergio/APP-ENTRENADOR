@@ -352,3 +352,38 @@ div.prow { cursor: default; }
 .listwrap { margin: 0 -20px; }
 .wkgroup { margin-top: 8px; border-top: 1px solid var(--line); }
 .wkhead { width: 100%; display: flex; align-items: center; justify-content: space-between; min-height: 64px; padding: 0; border: 0; background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+
+/* ---------- Versión ordenador y tablet ---------- */
+@media (min-width: 600px) and (max-width: 899px) {
+  .screen { max-width: 560px; }
+  .sv-inner, .sheetbar { max-width: 560px; }
+}
+@media (min-width: 900px) {
+  html { font-size: 16px; }
+  body { background: var(--soft); }
+  body:has(.tabbar) { padding-left: 240px; }
+  .screen { max-width: 480px; margin-top: 8vh; background: var(--bg); border-radius: 16px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); padding-top: 32px; padding-bottom: 32px; }
+  .screen.with-tabs { max-width: 920px; margin-top: 24px; margin-bottom: 24px; padding: 32px 20px; min-height: calc(100vh - 48px); }
+
+  /* menú lateral en vez de barra inferior */
+  .tabbar { top: 0; right: auto; bottom: 0; width: 240px; grid-auto-flow: row; grid-auto-columns: auto; align-content: start; gap: 4px; padding: 24px 12px; border-top: 0; border-right: 1px solid var(--line); }
+  .tabbar::before { content: 'Entrenos'; display: block; padding: 4px 14px 20px; font-size: 1.4rem; font-weight: 700; color: var(--brand); }
+  .tabbar button { display: flex; flex-direction: row; justify-content: flex-start; align-items: center; gap: 14px; min-height: 52px; padding: 0 14px; border-radius: 10px; border-top: 0; margin-top: 0; font-size: 1rem; }
+  .tabbar button:hover { background: var(--soft); }
+  .tabbar button[aria-current="page"] { background: var(--tint); color: var(--brand); font-weight: 700; }
+
+  /* pantallas a pantalla completa como panel centrado */
+  .sv { background: rgba(0, 0, 0, 0.45); }
+  .sv-inner { max-width: 620px; min-height: 100vh; background: var(--bg); box-shadow: 0 0 40px rgba(0, 0, 0, 0.25); }
+  .sv-top { background: var(--bg); }
+  .sheetbar { max-width: 620px; }
+  .dialog { max-width: 460px; }
+
+  /* aprovechar el ancho */
+  .cgrid { grid-template-columns: repeat(2, 1fr); }
+  .ex-body .sets-head, .ex-body .set { padding-left: 24px; padding-right: 24px; }
+
+  /* con ratón: se ve qué es pulsable */
+  .srow:hover, .clientcard:hover, .pickrow:hover, .menurow:hover, .wkhead:hover, .grp-head:hover, .ex-head:hover, .prow:hover, .sess-main:hover { background: var(--soft); }
+  .btn:hover, .small:hover { filter: brightness(0.96); }
+}

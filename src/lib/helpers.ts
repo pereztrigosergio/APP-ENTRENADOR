@@ -482,3 +482,16 @@ export function bucketByMonthWeek<T>(items: T[], dayOf: (t: T) => string | null,
 }
 
 export const dayRange = (start: string, end: string): [Date, Date] => [parseKey(start), addDays(parseKey(end), 1)]
+
+// ---------- Exportar ----------
+export type ExportRow = {
+  session_day: string | null; session_title: string; exercise_name: string; muscle_group: string | null; set_number: number
+  prescribed_reps: string | null; prescribed_weight: number | null; reps_done: number | null; weight_done: number | null; done: boolean
+}
+
+export const EXPORT_HEADER = ['Fecha', 'Sesión', 'Ejercicio', 'Grupo', 'Serie', 'Reps pauta', 'Kg pauta', 'Reps hechas', 'Kg hechos', 'Hecha']
+
+export function exportRow(r: ExportRow): (string | number | boolean | null)[] {
+  return [r.session_day, r.session_title, r.exercise_name, r.muscle_group ? groupLabel(r.muscle_group) : '', r.set_number,
+    r.prescribed_reps, r.prescribed_weight, r.reps_done, r.weight_done, r.done]
+}

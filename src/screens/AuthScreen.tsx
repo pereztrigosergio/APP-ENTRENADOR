@@ -3,7 +3,7 @@ import { supabase, type Role } from '../lib/supabase'
 import { validateRegistration } from '../auth/validate'
 
 export default function AuthScreen() {
-  const [mode, setMode] = useState<'login' | 'signup'>('login')
+  const [mode, setMode] = useState<'login' | 'signup' | 'forgot'>('login')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -20,6 +20,12 @@ export default function AuthScreen() {
     setInfo(null)
     setBusy(true)
     try {
+      if (mode === 'forgot') {
+        if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError('Correo no válido')
+        const { error: err } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: location.origin + location.pathname })
+        if (err) return setError('No se pudo enviar el correo: ' + err.message)
+        return setInfo('Te hemos enviado un correo con un enlace. Ábrelo desde este mismo móvil. Si no llega, mira en spam.')
+      }
       if (mode === 'signup') {
         const problem = validateRegistration({ name, email, password, confirm, role })
         if (problem) return setError(problem)
@@ -67,6 +73,7 @@ export default function AuthScreen() {
         <label>Correo
           <input type="email" value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" />
         </label>
+        {mode !== 'forgot' && (
         <label>Contraseña
           <span className="pwd">
             <input type={show ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)}
@@ -76,6 +83,7 @@ export default function AuthScreen() {
             </button>
           </span>
         </label>
+        )}
         {mode === 'signup' && (
           <label>Repite la contraseña
             <input type={show ? 'text' : 'password'} value={confirm} onChange={e => setConfirm(e.target.value)} autoComplete="new-password" />
@@ -83,7 +91,9 @@ export default function AuthScreen() {
         )}
         {error && <p className="msg error" role="alert">{error}</p>}
         {info && <p className="msg info">{info}</p>}
-        <button className="primary" disabled={busy}>{mode === 'signup' ? 'Crear cuenta' : 'Entrar'}</button>
+        <button className="primary" disabled={busy}>{mode === 'signup' ? 'Crear cuenta' : mode === 'forgot' ? 'Enviar enlace' : 'Entrar'}</button>
+        {mode === 'login' && <button type="button" className="link" style={{ margin: 0 }} onClick={() => { setMode('forgot'); setError(null); setInfo(null) }}>¿Has olvidado tu contraseña?</button>}
+        {mode === 'forgot' && <button type="button" className="link" style={{ margin: 0 }} onClick={() => { setMode('login'); setError(null); setInfo(null) }}>← Volver</button>}
       </form>
     </main>
   )

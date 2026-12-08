@@ -29,7 +29,7 @@ export async function saveDetails(d: Details): Promise<void> {
 }
 
 // ---------- Ejercicios y programación (entrenador) ----------
-import type { Exercise, Item, Week, ProgWeek, SessionLog, SetRow, HistoryRow, SessionRow, DetailSet, VolumeRow, ProgressRow, HistPoint, ExerciseSummary, WeekPoint, LastMap, Measure } from './helpers'
+import type { Exercise, Item, Week, ProgWeek, SessionLog, SetRow, HistoryRow, SessionRow, DetailSet, VolumeRow, ProgressRow, HistPoint, ExerciseSummary, WeekPoint, LastMap, Measure, ExportRow } from './helpers'
 
 type Res<T> = { data: T | null; error: { message: string } | null }
 
@@ -219,3 +219,14 @@ export async function getShareMeasures(userId: string): Promise<boolean> {
 export const setShareMeasures = (userId: string, value: boolean) =>
   done(supabase.from('client_details').upsert({ user_id: userId, share_measures: value }, { onConflict: 'user_id' }))
 export const clientMeasures = (clientId: string) => rpc<Measure[]>('client_measures', { p_client: clientId })
+
+/** Todas las series (sin límite): se piden por páginas de 1000. clientId null = las mías. */
+export async function exportSets(clientId: string | null): Promise<ExportRow[]> {
+  const all: ExportRow[] = []
+  for (let offset = 0; ; offset += 1000) {
+    const page = await rpc<ExportRow[]>('export_sets', { ...(clientId ? { p_client: clientId } : {}), p_offset: offset, p_limit: 1000 })
+    all.push(...page)
+    if (page.length < 1000) break
+  }
+  return all
+}

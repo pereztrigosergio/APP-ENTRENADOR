@@ -62,7 +62,7 @@ export default function ClientsScreen({ onOpen }: { onOpen: (c: ClientRow) => vo
       )}
       {msg && <p className={'msg ' + msg.kind} role={msg.kind === 'error' ? 'alert' : undefined} style={{ marginTop: 12 }}>{msg.text}</p>}
 
-      <section className="block">
+      <section className="block cgrid">
         {rows && rows.length === 0 && <p className="hint">Aún no tienes clientes. Pídele a uno su ID y envíale una solicitud.</p>}
         {accepted.map(r => (
           <button className="clientcard" key={r.link_id} onClick={() => onOpen(r)}>

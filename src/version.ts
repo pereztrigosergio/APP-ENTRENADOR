@@ -1,11 +1,26 @@
 // Al publicar una actualización: sube APP_VERSION y añade una entrada ARRIBA en CHANGELOG.
 // El aviso de novedades sale una sola vez por dispositivo y versión.
-export const APP_VERSION = '1.0'
+export const APP_VERSION = '1.2'
 
 export type Note = { text: string; for?: 'trainer' | 'client' }
 export type Release = { version: string; date: string; notes: Note[] }
 
 export const CHANGELOG: Release[] = [
+  {
+    version: '1.2',
+    date: '8 dic 2026',
+    notes: [
+      { text: 'Ya puedes usar la app desde el ordenador: menú a la izquierda, pantallas más anchas y la tecla Esc para volver atrás.' }
+    ]
+  },
+  {
+    version: '1.1',
+    date: '6 dic 2026',
+    notes: [
+      { text: '¿Has olvidado tu contraseña? Ahora puedes cambiarla desde la pantalla de entrar: te llega un enlace al correo.' },
+      { text: 'En Perfil puedes descargar tus datos en un archivo para Excel.' }
+    ]
+  },
   {
     version: '1.0',
     date: '5 dic 2026',

@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { toCsv } from './csv'
 import { normalizePublicId, friendlyError, ageFromBirthDate, parseReps, describeItem, firstNumber, buildSetRows, toUi, fromUi, pickLast, describeLast, diffLabels, monthGrid, weekRange, sessionDay, dateKey, groupLabel, formatSets, fold, groupByWeek, sessionStatusLabel, currentWeekIndex, weekSummary, adherence, volumeDelta, avgFeeling, periodStart, seriesFor, stepValue, deltaText, MEASURES, monthWeeks, weekLabel, bucketByMonthWeek, type HistPoint, type HistoryRow, type SessionRow } from './helpers'
 
 describe('normalizePublicId', () => {
@@ -254,5 +255,11 @@ describe('meses y semanas', () => {
     expect(b[0].items).toEqual(['2026-11-01'])
     expect(b[4].items).toEqual(['2026-11-25'])
     expect(b.flatMap(x => x.items)).toHaveLength(2)
+  })
+})
+
+describe('csv', () => {
+  it('usa ; y coma decimal, escapa comillas y saltos', () => {
+    expect(toCsv([['a;b', 62.5, true, null, 'di "hola"']])).toBe('"a;b";62,5;Sí;;"di ""hola"""')
   })
 })
