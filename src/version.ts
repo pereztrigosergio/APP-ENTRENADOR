@@ -1,11 +1,21 @@
 // Al publicar una actualización: sube APP_VERSION y añade una entrada ARRIBA en CHANGELOG.
 // El aviso de novedades sale una sola vez por dispositivo y versión.
-export const APP_VERSION = '1.3'
+export const APP_VERSION = '1.4'
 
 export type Note = { text: string; for?: 'trainer' | 'client' }
 export type Release = { version: string; date: string; notes: Note[] }
 
 export const CHANGELOG: Release[] = [
+  {
+    version: '1.4',
+    date: '9 dic 2026',
+    notes: [
+      { text: 'Programar por meses: cada semana tiene sus fechas (7 – 13 dic), con su estado y un resumen. Ya no hay «S1, S2…».', for: 'trainer' },
+      { text: 'Repite una semana en las próximas 1, 2, 3 o 4 de un toque, y duplica sesiones dentro de la misma semana.', for: 'trainer' },
+      { text: 'Reordena los ejercicios arrastrándolos desde las tres rayitas.', for: 'trainer' },
+      { text: 'Tus sesiones se organizan por semanas con fechas, y eliges el día de cada una dentro de su semana.', for: 'client' }
+    ]
+  },
   {
     version: '1.3',
     date: '8 dic 2026',

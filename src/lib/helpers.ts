@@ -61,7 +61,7 @@ export type Item = {
   item_variants: Variant[]
 }
 export type Session = { id: string; position: number; title: string; program_items: Item[] }
-export type Week = { id: string; week_number: number; visible: boolean; program_sessions: Session[] }
+export type Week = { id: string; week_number: number; starts_on: string; visible: boolean; program_sessions: Session[] }
 
 export const MUSCLE_GROUPS: Record<string, string> = {
   pecho: 'Pecho', dorsales: 'Dorsales', espalda_alta: 'Espalda alta', trapecio: 'Trapecios', lumbares: 'Lumbares',
@@ -97,7 +97,7 @@ export type ProgItem = {
   variants: { exercise_id: string; name: string }[]
 }
 export type ProgSession = { id: string; position: number; title: string; items: ProgItem[] }
-export type ProgWeek = { id: string; week_number: number; sessions: ProgSession[] }
+export type ProgWeek = { id: string; week_number: number; starts_on: string; sessions: ProgSession[] }
 export type SessionLog = {
   id: string
   session_id: string
@@ -529,4 +529,13 @@ export function plannedVolume(sessions: Session[], exercises: Exercise[]): Volum
     }
   }
   return [...by].map(([muscle_group, v]) => ({ muscle_group, sets_done: v.sets, tonnage: v.tonnage })).sort((a, b) => b.sets_done - a.sets_done)
+}
+
+// ---------- Semanas con fecha ----------
+export function weekEnd(start: string): string { return dateKey(addDays(parseKey(start), 6)) }
+
+/** La semana que queda k semanas después de la que empieza en `start` (lunes). */
+export function shiftWeek(start: string, k: number): { start: string; end: string } {
+  const s = dateKey(addDays(parseKey(start), 7 * k))
+  return { start: s, end: weekEnd(s) }
 }

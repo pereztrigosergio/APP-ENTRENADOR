@@ -66,7 +66,7 @@ export async function loadWeeks(clientId: string): Promise<Week[]> {
   const data = await ok<Week[]>(
     supabase
       .from('program_weeks')
-      .select('id, week_number, visible, program_sessions(id, position, title, program_items(id, position, exercise_id, sets, reps, weight_kg, note, item_variants(id, exercise_id)))')
+      .select('id, week_number, starts_on, visible, program_sessions(id, position, title, program_items(id, position, exercise_id, sets, reps, weight_kg, note, item_variants(id, exercise_id)))')
       .eq('client_id', clientId)
       .order('week_number')
   )
@@ -78,14 +78,16 @@ export async function loadWeeks(clientId: string): Promise<Week[]> {
   }))
 }
 
-export async function createWeek(clientId: string, weekNumber: number): Promise<string> {
+export async function createWeek(clientId: string, weekNumber: number, startsOn: string): Promise<string> {
   const row = await ok<{ id: string }>(
-    supabase.from('program_weeks').insert({ client_id: clientId, week_number: weekNumber }).select('id').single()
+    supabase.from('program_weeks').insert({ client_id: clientId, week_number: weekNumber, starts_on: startsOn }).select('id').single()
   )
   return row.id
 }
 
-export const copyWeek = (weekId: string) => rpc<string>('copy_week', { p_week: weekId })
+/** Repite una semana en las próximas N; devuelve cuántas se crearon. */
+export const copyWeek = (weekId: string, times: number) => rpc<number>('copy_week', { p_week: weekId, p_times: times })
+export const duplicateSession = (sessionId: string) => rpc<string>('duplicate_session', { p_session: sessionId })
 export const deleteWeek = (id: string) => done(supabase.from('program_weeks').delete().eq('id', id))
 
 export const addSession = (weekId: string, position: number, title: string) =>

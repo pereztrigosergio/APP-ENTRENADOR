@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { toCsv } from './csv'
-import { normalizePublicId, friendlyError, ageFromBirthDate, parseReps, describeItem, firstNumber, buildSetRows, toUi, fromUi, pickLast, describeLast, diffLabels, monthGrid, weekRange, sessionDay, dateKey, groupLabel, formatSets, fold, groupByWeek, sessionStatusLabel, currentWeekIndex, weekSummary, adherence, volumeDelta, avgFeeling, periodStart, seriesFor, stepValue, deltaText, MEASURES, initialPrescription, plannedVolume, monthWeeks, weekLabel, bucketByMonthWeek, type HistPoint, type HistoryRow, type SessionRow } from './helpers'
+import { normalizePublicId, friendlyError, ageFromBirthDate, parseReps, describeItem, firstNumber, buildSetRows, toUi, fromUi, pickLast, describeLast, diffLabels, monthGrid, weekRange, sessionDay, dateKey, groupLabel, formatSets, fold, groupByWeek, sessionStatusLabel, currentWeekIndex, weekSummary, adherence, volumeDelta, avgFeeling, periodStart, seriesFor, stepValue, deltaText, MEASURES, initialPrescription, plannedVolume, shiftWeek, weekEnd, monthWeeks, weekLabel, bucketByMonthWeek, type HistPoint, type HistoryRow, type SessionRow } from './helpers'
 
 describe('normalizePublicId', () => {
   it('acepta con o sin # y en minúsculas', () => {
@@ -267,8 +267,8 @@ describe('csv', () => {
 describe('programar', () => {
   const item = (id: string, ex: string, pos: number, sets: number, reps: string, kg: number | null) => ({ id, position: pos, exercise_id: ex, sets, reps, weight_kg: kg, note: null, item_variants: [] })
   const weeks = [
-    { id: 'w1', week_number: 1, visible: true, program_sessions: [{ id: 's1', position: 1, title: 'A', program_items: [item('i1', 'sq', 1, 4, '8', 50)] }] },
-    { id: 'w2', week_number: 2, visible: true, program_sessions: [{ id: 's2', position: 1, title: 'A', program_items: [item('i2', 'sq', 1, 5, '5', 60)] }] }
+    { id: 'w1', week_number: 1, starts_on: '2026-12-07', visible: true, program_sessions: [{ id: 's1', position: 1, title: 'A', program_items: [item('i1', 'sq', 1, 4, '8', 50)] }] },
+    { id: 'w2', week_number: 2, starts_on: '2026-12-14', visible: true, program_sessions: [{ id: 's2', position: 1, title: 'A', program_items: [item('i2', 'sq', 1, 5, '5', 60)] }] }
   ]
   it('usa lo último que se le puso al cliente', () => {
     expect(initialPrescription('sq', weeks)).toEqual({ sets: 5, reps: '5', weight_kg: 60 })
@@ -282,5 +282,13 @@ describe('programar', () => {
     const v = plannedVolume(weeks[1].program_sessions, ex)
     expect(v[0]).toEqual({ muscle_group: 'cuadriceps', sets_done: 5, tonnage: 1500 })
     expect(v[1]).toEqual({ muscle_group: 'gluteos', sets_done: 2.5, tonnage: 0 })
+  })
+})
+
+describe('semanas con fecha', () => {
+  it('weekEnd y shiftWeek', () => {
+    expect(weekEnd('2026-12-07')).toBe('2026-12-13')
+    expect(shiftWeek('2026-12-07', 1)).toEqual({ start: '2026-12-14', end: '2026-12-20' })
+    expect(shiftWeek('2026-12-28', 1)).toEqual({ start: '2027-01-04', end: '2027-01-10' })
   })
 })

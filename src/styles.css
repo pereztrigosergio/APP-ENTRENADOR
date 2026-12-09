@@ -397,3 +397,25 @@ div.prow { cursor: default; }
 .ifield { display: grid; gap: 2px; font-size: 0.7rem; color: var(--muted); font-weight: 400; }
 .ifield input { height: 44px; width: 100%; min-width: 0; padding: 0; border: 0; border-radius: 8px; background: var(--soft); text-align: center; font: inherit; font-size: 1rem; font-weight: 700; color: var(--ink); }
 .ifield input:focus { background: var(--surface); box-shadow: inset 0 0 0 2px var(--brand); }
+
+/* ---------- Programa por meses y arrastrar ---------- */
+.wkcard { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 84px; padding: 10px 14px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--surface); font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.wkcard.now { border: 2px solid var(--brand); }
+.wkcard b, .wkempty b { display: block; font-size: 1.05rem; }
+.wkcard small, .wkempty small { display: block; color: var(--muted); font-size: 0.8rem; }
+.wkempty { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 76px; padding: 0 14px; border: 1.5px dashed var(--muted); border-radius: 14px; }
+.wkempty b { color: var(--muted); }
+.state-draft { background: var(--warm); color: var(--warm-ink); }
+.weektitle { margin: 4px 0 0; font-size: 1.6rem; letter-spacing: -0.01em; }
+.repeat { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.repeat button { height: 48px; border: 0; border-radius: 10px; background: var(--soft); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
+.repeat button:hover { background: var(--tint); color: var(--brand); }
+.prow2-top { display: flex; align-items: center; }
+.prow2-name { flex: 1; grid-template-columns: 28px 1fr; }
+.handle { width: 48px; height: 48px; border: 0; border-radius: 10px; background: none; color: var(--muted); display: grid; place-items: center; cursor: grab; touch-action: none; }
+.handle:active { cursor: grabbing; background: var(--soft); }
+.prow2 { position: relative; }
+.prow2.dragging { opacity: 0.45; background: var(--tint); }
+.prow2.drop-top::before, .prow2.drop-bottom::after { content: ''; position: absolute; left: 14px; right: 14px; height: 3px; border-radius: 2px; background: var(--brand); }
+.prow2.drop-top::before { top: -2px; }
+.prow2.drop-bottom::after { bottom: -2px; }
