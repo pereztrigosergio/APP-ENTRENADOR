@@ -1,11 +1,22 @@
 // Al publicar una actualización: sube APP_VERSION y añade una entrada ARRIBA en CHANGELOG.
 // El aviso de novedades sale una sola vez por dispositivo y versión.
-export const APP_VERSION = '1.4'
+export const APP_VERSION = '1.5'
 
 export type Note = { text: string; for?: 'trainer' | 'client' }
 export type Release = { version: string; date: string; notes: Note[] }
 
 export const CHANGELOG: Release[] = [
+  {
+    version: '1.5',
+    date: '10 dic 2026',
+    notes: [
+      { text: 'Volver atrás es igual en toda la app: arriba a la izquierda, con el nombre de dónde vuelves, y una línea que te dice dónde estás.' },
+      { text: 'En las ventanas de edición, Cancelar y Guardar están siempre arriba, y te avisa si cierras con cambios sin guardar.', for: 'trainer' },
+      { text: 'Aparece «Guardado ✓» cuando se guarda un cambio, y «Cargando…» mientras llegan los datos.' },
+      { text: 'En Entrenos, una tarjeta «Hoy toca» con un botón para empezar la sesión.', for: 'client' },
+      { text: 'La app recuerda en qué pestaña y mes estabas dentro de cada cliente.', for: 'trainer' }
+    ]
+  },
   {
     version: '1.4',
     date: '9 dic 2026',

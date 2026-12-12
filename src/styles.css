@@ -419,3 +419,29 @@ div.prow { cursor: default; }
 .prow2.drop-top::before, .prow2.drop-bottom::after { content: ''; position: absolute; left: 14px; right: 14px; height: 3px; border-radius: 2px; background: var(--brand); }
 .prow2.drop-top::before { top: -2px; }
 .prow2.drop-bottom::after { bottom: -2px; }
+
+/* ---------- Navegación común, cargando, avisos ---------- */
+.topbar { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; min-height: 56px; margin: -32px -20px 8px; padding: env(safe-area-inset-top) 12px 0 4px; background: var(--bg); border-bottom: 1px solid var(--line); }
+.backbtn { display: inline-flex; align-items: center; gap: 2px; min-height: 48px; padding: 0 12px 0 4px; border: 0; background: none; color: var(--brand); font: inherit; font-size: 1.05rem; font-weight: 600; cursor: pointer; }
+.backbtn:disabled { opacity: 0.5; }
+.eyebrow { margin: 4px 0 0; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.05em; color: var(--muted); }
+.sv-top { display: grid; grid-template-columns: 1fr auto 1fr; }
+.sv .eyebrow { padding: 8px 16px 0; margin: 0; }
+.muted-btn { color: var(--muted); justify-self: start; }
+.textbtn.strong { font-weight: 700; }
+.textbtn:disabled { opacity: 0.4; }
+.removebtn { height: 48px; border: 0; background: none; color: var(--danger); font: inherit; font-weight: 600; cursor: pointer; }
+.loading { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 40px 0; color: var(--muted); }
+.spin { width: 20px; height: 20px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--brand); animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation-duration: 3s; } }
+.toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 96px); transform: translateX(-50%); z-index: 30; padding: 10px 18px; border-radius: 22px; background: var(--ink); color: var(--bg); font-weight: 600; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25); }
+.today-card { display: grid; gap: 4px; margin: 12px 0 4px; padding: 16px; border-radius: 16px; background: var(--tint); }
+.today-card small { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.05em; color: var(--brand); }
+.today-card b { font-size: 1.3rem; }
+.today-card span { color: var(--muted); font-size: 0.9rem; margin-bottom: 8px; }
+.today-card.done { background: var(--soft); }
+@media (min-width: 900px) {
+  .topbar { margin-top: -32px; }
+  .toast { bottom: 32px; }
+}

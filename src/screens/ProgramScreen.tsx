@@ -2,16 +2,24 @@ import { useCallback, useEffect, useState } from 'react'
 import { createWeek, listExercises, loadWeeks } from '../lib/api'
 import { formatSets, groupLabel, monthWeeks, plannedVolume, todayIso, weekLabel, type Exercise, type Week } from '../lib/helpers'
 import WeekDetail from './WeekDetail'
+import Loading from '../components/Loading'
+import { memory } from '../lib/memory'
 
 const Arrow = ({ left }: { left: boolean }) => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={left ? 'M15 6l-6 6 6 6' : 'M9 6l6 6-6 6'} /></svg>
 )
 
 /** Programa del cliente por meses: cada mes lista sus semanas con fechas; al tocar una se abre la semana. */
-export default function ProgramScreen({ client }: { client: { id: string; name: string }; onBack?: () => void; embedded?: boolean }) {
+export default function ProgramScreen({ client, onDeep }: { client: { id: string; name: string }; onBack?: () => void; embedded?: boolean; onDeep?: (open: boolean) => void }) {
   const [weeks, setWeeks] = useState<Week[] | null>(null)
   const [exercises, setExercises] = useState<Exercise[]>([])
-  const [month, setMonth] = useState(() => { const t = new Date(); return new Date(t.getFullYear(), t.getMonth(), 1) })
+  const [month, setMonthState] = useState(() => {
+    const saved = memory.get('month:' + client.id)
+    if (saved) { const [yy, mm] = saved.split('-').map(Number); return new Date(yy, mm - 1, 1) }
+    const t = new Date()
+    return new Date(t.getFullYear(), t.getMonth(), 1)
+  })
+  const setMonth = (d: Date) => { memory.set('month:' + client.id, d.getFullYear() + '-' + (d.getMonth() + 1)); setMonthState(d) }
   const [openId, setOpenId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -26,7 +34,10 @@ export default function ProgramScreen({ client }: { client: { id: string; name: 
   }, [client.id])
   useEffect(() => { void reload() }, [reload])
 
-  if (!weeks) return error ? <p className="msg error" role="alert">{error}</p> : null
+  const isOpen = weeks?.some(w => w.id === openId) ?? false
+  useEffect(() => { onDeep?.(isOpen); return () => onDeep?.(false) }, [isOpen]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!weeks) return error ? <p className="msg error" role="alert">{error}</p> : <Loading />
 
   const y = month.getFullYear()
   const m = month.getMonth()

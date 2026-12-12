@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { clientSessions, myClients, removeLink, requestClient } from '../lib/api'
 import { normalizePublicId, weekSummary, type ClientRow } from '../lib/helpers'
 import ConfirmDialog, { type Ask } from '../components/ConfirmDialog'
+import Loading from '../components/Loading'
 
 export default function ClientsScreen({ onOpen }: { onOpen: (c: ClientRow) => void }) {
   const [rows, setRows] = useState<ClientRow[] | null>(null)
@@ -63,6 +64,7 @@ export default function ClientsScreen({ onOpen }: { onOpen: (c: ClientRow) => vo
       {msg && <p className={'msg ' + msg.kind} role={msg.kind === 'error' ? 'alert' : undefined} style={{ marginTop: 12 }}>{msg.text}</p>}
 
       <section className="block cgrid">
+        {rows === null && !msg && <Loading />}
         {rows && rows.length === 0 && <p className="hint">Aún no tienes clientes. Pídele a uno su ID y envíale una solicitud.</p>}
         {accepted.map(r => (
           <button className="clientcard" key={r.link_id} onClick={() => onOpen(r)}>

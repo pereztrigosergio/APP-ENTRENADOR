@@ -141,11 +141,12 @@ export default function SessionScreen({ session, log: initialLog, onBack }: { se
     <div className="sv">
       <div className="sv-inner">
         <div className="sv-top">
-          <button className="iconbtn" aria-label="Volver" disabled={busy} onClick={goBack}>
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+          <button className="backbtn" aria-label="Volver a Entrenos" disabled={busy} onClick={goBack}>
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+            <span>Entrenos</span>
           </button>
           <h1>{session.title}</h1>
-          {started && !finishing ? <button className="textbtn" onClick={() => setFinishing(true)}>{isDone ? 'Sensaciones' : 'Terminar'}</button> : <span style={{ width: 44 }} />}
+          {started && !finishing ? <button className="textbtn" onClick={() => setFinishing(true)}>{isDone ? 'Sensaciones' : 'Terminar'}</button> : <span />}
         </div>
 
         {started && !finishing && (

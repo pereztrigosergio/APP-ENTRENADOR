@@ -5,6 +5,7 @@ export type Ask = {
   text: string
   confirmLabel: string
   danger?: boolean
+  cancelLabel?: string
   run: () => Promise<void>
 }
 
@@ -21,7 +22,7 @@ export default function ConfirmDialog({ ask, onConfirm, onCancel }: { ask: Ask; 
         <h2 id="dlg-title">{ask.title}</h2>
         <p>{ask.text}</p>
         <div className="actions end">
-          <button className="small" autoFocus onClick={onCancel}>Cancelar</button>
+          <button className="small" autoFocus onClick={onCancel}>{ask.cancelLabel ?? 'Cancelar'}</button>
           <button className={'small ' + (ask.danger ? 'danger' : 'primary')} onClick={onConfirm}>{ask.confirmLabel}</button>
         </div>
       </div>

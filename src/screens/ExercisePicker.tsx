@@ -42,11 +42,9 @@ export default function ExercisePicker({ title, exercises, exclude = [], initial
     <div className="sv" role="dialog" aria-label={title}>
       <div className="sv-inner">
         <div className="sv-top">
-          <button className="iconbtn" aria-label="Cerrar" onClick={onCancel}>
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
-          </button>
+          <button className="textbtn muted-btn" onClick={onCancel}>Cancelar</button>
           <h1>{title}</h1>
-          <span style={{ width: 44 }} />
+          <button className="textbtn strong" style={{ justifySelf: 'end' }} disabled={selected.length === 0 && initial.length === 0} onClick={() => onDone(selected)}>{confirmLabel(selected.length)}</button>
         </div>
         <div style={{ padding: '12px 16px 0' }}>
           <input className="search" type="search" placeholder="Buscar ejercicio" value={q} onChange={e => setQ(e.target.value)} aria-label="Buscar ejercicio" autoFocus />
@@ -85,7 +83,6 @@ export default function ExercisePicker({ title, exercises, exclude = [], initial
         )}
         <div style={{ height: 150 }} />
         <div className="sheetbar">
-          <button className="btn btn-main" style={{ height: 52 }} disabled={selected.length === 0 && initial.length === 0} onClick={() => onDone(selected)}>{confirmLabel(selected.length)}</button>
           <button className="textbtn" onClick={() => setCreating(c => !c)}>{creating ? 'Cerrar' : '+ Crear ejercicio nuevo'}</button>
         </div>
       </div>

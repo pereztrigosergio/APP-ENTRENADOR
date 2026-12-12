@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { loadDetails, saveDetails } from '../lib/api'
+import Loading from '../components/Loading'
 import { EXPERIENCE, GOALS, type Details } from '../lib/helpers'
 
 function Choices({ options, value, onChange }: { options: Record<string, string>; value: string | null; onChange: (v: string | null) => void }) {
@@ -46,7 +47,7 @@ export default function MyDataScreen({ userId }: { userId: string }) {
       .catch(e => setMsg({ kind: 'error', text: (e as Error).message }))
   }, [userId])
 
-  if (!d) return msg ? <p className="msg error" role="alert">{msg.text}</p> : null
+  if (!d) return msg ? <p className="msg error" role="alert">{msg.text}</p> : <Loading />
 
   const set = <K extends keyof Details>(key: K, value: Details[K]) => setD({ ...d, [key]: value })
 

@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { clientSessionSets } from '../lib/api'
 import { useBackNav } from '../lib/useBackNav'
+import TopBar from '../components/TopBar'
+import Loading from '../components/Loading'
 import { diffLabels, FEELINGS, formatDay, formatKg, sessionDay, type DetailSet, type SessionRow } from '../lib/helpers'
 
 const Chevron = ({ up }: { up: boolean }) => (
@@ -25,7 +27,8 @@ export default function SessionDetail({ row, client, onBack }: { row: SessionRow
 
   return (
     <div className="slide">
-      <button className="link back" onClick={onBack}>← Progreso</button>
+      <TopBar back="Progreso" onBack={onBack} />
+      <p className="eyebrow">{client.name.toUpperCase()} · PROGRESO</p>
       <h1 className="brand" style={{ fontSize: '1.4rem' }}>{row.title}</h1>
       <p className="lead">{client.name}{k ? ' · ' + formatDay(k) : ''}</p>
       {error && <p className="msg error" role="alert">{error}</p>}
@@ -38,6 +41,7 @@ export default function SessionDetail({ row, client, onBack }: { row: SessionRow
         </div>
       )}
       {row.status !== 'done' && <p className="hint">Esta sesión aún no está terminada.</p>}
+      {sets === null && !error && <Loading />}
       {sets && sets.length === 0 && <p className="hint">El cliente todavía no ha empezado esta sesión.</p>}
 
       {sets && sets.length > 0 && (

@@ -9,6 +9,7 @@ import ChartsPanel from './ChartsPanel'
 import MeasuresScreen from './MeasuresScreen'
 import SubScreen from '../components/SubScreen'
 import WhatsNew from '../components/WhatsNew'
+import Loading from '../components/Loading'
 import { APP_VERSION } from '../version'
 import ClientScreen from './ClientScreen'
 import TrainingScreen from './TrainingScreen'
@@ -50,7 +51,7 @@ export default function Home({ userId }: { userId: string }) {
       </main>
     )
   }
-  if (!profile) return null
+  if (!profile) return <Loading />
 
   const trainer = profile.role === 'trainer'
   const tabs: [Tab, string][] = trainer

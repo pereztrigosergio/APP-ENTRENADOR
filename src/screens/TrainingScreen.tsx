@@ -3,6 +3,7 @@ import { myLogs, myProgram, upsertLog } from '../lib/api'
 import { bucketByMonthWeek, formatDay, todayIso, weekEnd, weekLabel, type ProgSession, type SessionLog } from '../lib/helpers'
 import SessionScreen from './SessionScreen'
 import ClientLinks from './ClientLinks'
+import Loading from '../components/Loading'
 
 type WS = ProgSession & { starts_on: string }
 type Item = { s: WS; log: SessionLog | undefined }
@@ -53,6 +54,21 @@ export default function TrainingScreen() {
   const doneN = inMonth.filter(x => x.log?.status === 'done').length
   const label = month.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }).replace(/^./, c => c.toUpperCase())
 
+  const thisWeek = items.filter(x => today >= x.s.starts_on && today <= weekEnd(x.s.starts_on))
+  const todayList = items.filter(x => x.log?.scheduled_date === today && x.log?.status !== 'done')
+  const pendingWeek = thisWeek.filter(x => x.log?.status !== 'done')
+  const focus = todayList[0] ?? pendingWeek[0]
+  const todayCard = !sessions ? null : focus ? (
+    <div className="today-card">
+      <small>{todayList.length > 0 ? 'HOY TOCA' : 'PRÓXIMA SESIÓN DE ESTA SEMANA'}</small>
+      <b>{focus.s.title}</b>
+      <span>{focus.s.items.length} ejercicio{focus.s.items.length === 1 ? '' : 's'}{todayList.length > 1 ? ' · hoy tienes ' + todayList.length + ' sesiones' : ''}</span>
+      <button className="btn btn-main" style={{ height: 52 }} onClick={() => setOpen(focus.s)}>{focus.log?.status === 'planned' && focus.log.id ? 'Continuar' : 'Entrenar'}</button>
+    </div>
+  ) : thisWeek.length > 0 ? (
+    <div className="today-card done"><b>Semana completada ✓</b><span>Has hecho todas las sesiones de esta semana.</span></div>
+  ) : null
+
   const row = ({ s, log }: Item) => {
     const date = log?.scheduled_date ?? null
     const isDone = log?.status === 'done'
@@ -83,6 +99,8 @@ export default function TrainingScreen() {
       <h1 className="brand">Entrenos</h1>
       <ClientLinks onlyPending />
       {error && <p className="msg error" role="alert">{error}</p>}
+      {sessions === null && !error && <Loading />}
+      {todayCard}
       {sessions && sessions.length === 0 && <p className="hint">Tu entrenador aún no te ha publicado ninguna semana.</p>}
 
       {sessions && sessions.length > 0 && (

@@ -9,6 +9,8 @@ import {
 } from '../lib/helpers'
 import { useBackNav } from '../lib/useBackNav'
 import ConfirmDialog, { type Ask } from '../components/ConfirmDialog'
+import TopBar from '../components/TopBar'
+import { showToast } from '../components/toast'
 import InlineField from '../components/InlineField'
 import ExercisePicker from './ExercisePicker'
 import ItemEditor from './ItemEditor'
@@ -32,7 +34,7 @@ const Grip = () => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true"><path d="M5 8h14M5 12h14M5 16h14" /></svg>
 )
 
-export default function WeekDetail({ week, weeks, exercises, monthLabel, onBack, reload, setExercises }: Props) {
+export default function WeekDetail({ client, week, weeks, exercises, monthLabel, onBack, reload, setExercises }: Props) {
   const [editing, setEditing] = useState<{ item: Item; sessionId: string } | null>(null)
   const [picking, setPicking] = useState<string | null>(null)
   const [closed, setClosed] = useState<string[]>([])
@@ -111,6 +113,7 @@ export default function WeekDetail({ week, weeks, exercises, monthLabel, onBack,
       const sets = patch.sets ?? item.sets
       const reps = patch.reps ?? item.reps
       if (ex && (ex.default_sets !== sets || ex.default_reps !== reps)) await updateExercise(ex.id, { default_sets: sets, default_reps: reps })
+      showToast('Guardado ✓')
     })
   }
 
@@ -166,7 +169,8 @@ export default function WeekDetail({ week, weeks, exercises, monthLabel, onBack,
 
   return (
     <>
-      <button className="link back" onClick={onBack}>← {monthLabel}</button>
+      <TopBar back={monthLabel} onBack={onBack} />
+      <p className="eyebrow">{client.name.toUpperCase()} · PROGRAMA · {monthLabel.toUpperCase()}</p>
       <h2 className="weektitle">{weekLabel(week.starts_on, end)}</h2>
       <p className="muted small-text" style={{ margin: '0 0 12px' }}>
         {now ? 'Esta semana · ' : ''}{week.program_sessions.length} {week.program_sessions.length === 1 ? 'sesión' : 'sesiones'} · {formatSets(totalSets)} series
@@ -259,7 +263,7 @@ export default function WeekDetail({ week, weeks, exercises, monthLabel, onBack,
                 <div className="pcard-foot">
                   <button className="btn" style={{ width: '100%' }} onClick={() => setPicking(s.id)}>+ Añadir ejercicio</button>
                   <div className="actions">
-                    <button className="small" onClick={() => act(() => duplicateSession(s.id))}>Duplicar sesión</button>
+                    <button className="small" onClick={() => act(async () => { await duplicateSession(s.id); showToast('Sesión duplicada ✓') })}>Duplicar sesión</button>
                     <button className="small danger" onClick={() => setAsk({
                       title: '¿Borrar la sesión?',
                       text: 'Se borrará «' + s.title + '» con todos sus ejercicios.',
@@ -289,7 +293,7 @@ export default function WeekDetail({ week, weeks, exercises, monthLabel, onBack,
           onCancel={() => setPicking(null)} onCreate={createEx} onDone={ids => void addItems(pickSession, ids)} />
       )}
       {editing && (
-        <ItemEditor item={editing.item} exercises={exercises} onCreateExercise={createEx} onCancel={() => setEditing(null)}
+        <ItemEditor item={editing.item} exercises={exercises} context={client.name.toUpperCase() + ' · ' + weekLabel(week.starts_on, end).toUpperCase()} onCreateExercise={createEx} onCancel={() => setEditing(null)}
           onRemove={() => setAsk({
             title: '¿Quitar ejercicio?',
             text: 'Se quitará «' + nameOf(editing.item.exercise_id) + '» de esta sesión.',
@@ -308,6 +312,7 @@ export default function WeekDetail({ week, weeks, exercises, monthLabel, onBack,
             if (Object.keys(patch).length > 0) await updateExercise(exId, patch)
             setEditing(null)
             await reload()
+            showToast('Guardado ✓')
           }} />
       )}
       {ask && <ConfirmDialog ask={ask} onConfirm={confirm} onCancel={() => setAsk(null)} />}

@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { removeLink } from '../lib/api'
+import { memory } from '../lib/memory'
+import TopBar from '../components/TopBar'
 import type { ClientRow } from '../lib/helpers'
 import { useBackNav } from '../lib/useBackNav'
 import ConfirmDialog, { type Ask } from '../components/ConfirmDialog'
@@ -11,8 +13,10 @@ import MeasuresView from './MeasuresView'
 type Tab = 'programa' | 'progreso' | 'datos'
 
 export default function ClientScreen({ row, onBack }: { row: ClientRow; onBack: () => void }) {
-  const [tab, setTab] = useState<Tab>('programa')
+  const [tab, setTabState] = useState<Tab>(() => (memory.get('tab:' + row.client_id) as Tab) ?? 'programa')
+  const setTab = (t: Tab) => { memory.set('tab:' + row.client_id, t); setTabState(t) }
   const [ask, setAsk] = useState<Ask | null>(null)
+  const [deep, setDeep] = useState(false)
   const [error, setError] = useState<string | null>(null)
   useBackNav(onBack)
   const client = { id: row.client_id, name: row.name }
@@ -28,16 +32,21 @@ export default function ClientScreen({ row, onBack }: { row: ClientRow; onBack: 
 
   return (
     <>
-      <button className="link back" onClick={onBack}>← Clientes</button>
-      <h1 className="brand">{row.name}</h1>
-      <div className="wk">
-        {tabs.map(([k, l]) => (
-          <button key={k} aria-current={tab === k ? 'true' : undefined} onClick={() => setTab(k)}>{l}</button>
-        ))}
-      </div>
-      <div style={{ height: 16 }} />
-      {tab === 'programa' && <ProgramScreen client={client} onBack={onBack} embedded />}
-      {tab === 'progreso' && <ProgressScreen client={client} />}
+      {!deep && (
+        <>
+          <TopBar back="Clientes" onBack={onBack} />
+          <p className="eyebrow">CLIENTE</p>
+          <h1 className="brand">{row.name}</h1>
+          <div className="wk">
+            {tabs.map(([k, l]) => (
+              <button key={k} aria-current={tab === k ? 'true' : undefined} onClick={() => setTab(k)}>{l}</button>
+            ))}
+          </div>
+          <div style={{ height: 16 }} />
+        </>
+      )}
+      {tab === 'programa' && <ProgramScreen client={client} onBack={onBack} embedded onDeep={setDeep} />}
+      {tab === 'progreso' && <ProgressScreen client={client} onDeep={setDeep} />}
       {tab === 'datos' && (
         <>
           <div className="ficha-head">
