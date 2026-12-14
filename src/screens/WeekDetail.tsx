@@ -1,8 +1,7 @@
 import { useRef, useState } from 'react'
 import {
   addSession, copyWeek, createExercise, deleteItem, deleteSession, deleteWeek, duplicateSession, renameSession,
-  reorderItems, saveItem, setWeekVisible, updateExercise, updateItemFields
-} from '../lib/api'
+  reorderItems, saveItem, setWeekVisible, updateExercise, updateItemFields, saveTemplate, applyTemplate } from '../lib/api'
 import {
   describeItem, formatSets, groupLabel, initialPrescription, parseReps, plannedVolume, shiftWeek, weekEnd, weekLabel, todayIso,
   type Exercise, type Item, type Session, type Week
@@ -14,6 +13,7 @@ import { showToast } from '../components/toast'
 import InlineField from '../components/InlineField'
 import ExercisePicker from './ExercisePicker'
 import ItemEditor from './ItemEditor'
+import TemplatePicker from '../components/TemplatePicker'
 import { VolumeBars } from './VolumePanel'
 
 type Props = {
@@ -35,6 +35,7 @@ const Grip = () => (
 )
 
 export default function WeekDetail({ client, week, weeks, exercises, monthLabel, onBack, reload, setExercises }: Props) {
+  const [tplOpen, setTplOpen] = useState(false)
   const [editing, setEditing] = useState<{ item: Item; sessionId: string } | null>(null)
   const [picking, setPicking] = useState<string | null>(null)
   const [closed, setClosed] = useState<string[]>([])
@@ -176,6 +177,8 @@ export default function WeekDetail({ client, week, weeks, exercises, monthLabel,
         {now ? 'Esta semana · ' : ''}{week.program_sessions.length} {week.program_sessions.length === 1 ? 'sesión' : 'sesiones'} · {formatSets(totalSets)} series
       </p>
 
+      {!week.visible && <p className="draftbar">BORRADOR · el cliente todavía no ve esta semana</p>}
+
       <div className="actions wrap">
         <button className={'btn ' + (week.visible ? 'vis-on' : '')} onClick={() => act(() => setWeekVisible(week.id, !week.visible))}>
           {week.visible ? 'Visible para el cliente ✓' : 'Borrador · Mostrar al cliente'}
@@ -264,6 +267,7 @@ export default function WeekDetail({ client, week, weeks, exercises, monthLabel,
                   <button className="btn" style={{ width: '100%' }} onClick={() => setPicking(s.id)}>+ Añadir ejercicio</button>
                   <div className="actions">
                     <button className="small" onClick={() => act(async () => { await duplicateSession(s.id); showToast('Sesión duplicada ✓') })}>Duplicar sesión</button>
+                    <button className="small" onClick={() => act(async () => { await saveTemplate(s.id); showToast('Plantilla guardada ✓') })}>Guardar como plantilla</button>
                     <button className="small danger" onClick={() => setAsk({
                       title: '¿Borrar la sesión?',
                       text: 'Se borrará «' + s.title + '» con todos sus ejercicios.',
@@ -281,6 +285,7 @@ export default function WeekDetail({ client, week, weeks, exercises, monthLabel,
         const pos = (week.program_sessions[week.program_sessions.length - 1]?.position ?? 0) + 1
         void act(() => addSession(week.id, pos, 'Sesión ' + pos))
       }}>+ Añadir sesión</button>
+      <button className="btn" style={{ width: '100%', marginTop: 8 }} onClick={() => setTplOpen(true)}>+ Sesión desde plantilla</button>
 
       <button className="link" onClick={() => setAsk({
         title: '¿Borrar esta semana?',
@@ -315,6 +320,8 @@ export default function WeekDetail({ client, week, weeks, exercises, monthLabel,
             showToast('Guardado ✓')
           }} />
       )}
+      {tplOpen && <TemplatePicker onCancel={() => setTplOpen(false)}
+        onPick={t => { setTplOpen(false); void act(async () => { await applyTemplate(t.id, week.id); showToast('Sesión añadida ✓') }) }} />}
       {ask && <ConfirmDialog ask={ask} onConfirm={confirm} onCancel={() => setAsk(null)} />}
     </>
   )

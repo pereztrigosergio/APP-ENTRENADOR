@@ -539,3 +539,10 @@ export function shiftWeek(start: string, k: number): { start: string; end: strin
   const s = dateKey(addDays(parseKey(start), 7 * k))
   return { start: s, end: weekEnd(s) }
 }
+
+/** Ritmo de la semana: 'late' si, por el día (1=lunes … 7=domingo), debería llevar más sesiones hechas. */
+export function weekPace(total: number, done: number, isoDow: number): 'none' | 'ok' | 'late' | 'complete' {
+  if (total <= 0) return 'none'
+  if (done >= total) return 'complete'
+  return done < Math.floor((total * isoDow) / 7) ? 'late' : 'ok'
+}

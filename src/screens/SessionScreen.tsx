@@ -62,6 +62,13 @@ export default function SessionScreen({ session, log: initialLog, onBack }: { se
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialLog?.id, session.id])
 
+  const [online, setOnline] = useState(() => navigator.onLine)
+  useEffect(() => {
+    const on = () => setOnline(true), off = () => setOnline(false)
+    window.addEventListener('online', on); window.addEventListener('offline', off)
+    return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off) }
+  }, [])
+
   useEffect(() => { if (log && rows && rows.length > 0) writeDraft(log.id, rows) }, [log, rows])
 
   const leave = () => { if (log) clearDraft(log.id); onBack() }
@@ -162,6 +169,7 @@ export default function SessionScreen({ session, log: initialLog, onBack }: { se
   return (
     <div className="sv">
       <div className="sv-inner">
+        {!online && <p className="offlinebar" role="status">Sin conexión · tus series se guardan en el móvil y se envían cuando vuelvas a entrar con señal.</p>}
         <div className="sv-top">
           <button className="backbtn" aria-label="Volver a Entrenos" disabled={busy} onClick={goBack}>
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>

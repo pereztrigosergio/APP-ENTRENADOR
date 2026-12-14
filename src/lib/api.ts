@@ -235,3 +235,12 @@ export async function exportSets(clientId: string | null): Promise<ExportRow[]> 
 
 export const updateItemFields = (id: string, patch: { sets?: number; reps?: string; weight_kg?: number | null }) =>
   done(supabase.from('program_items').update(patch).eq('id', id))
+
+export type Overview = { client_id: string; name: string; week_total: number; week_done: number; done_today: boolean; last_done: string | null }
+export const trainerOverview = () => rpc<Overview[]>('trainer_overview')
+
+export type Template = { id: string; name: string; session_template_items: { id: string }[] }
+export const listTemplates = () => ok<Template[]>(supabase.from('session_templates').select('id, name, session_template_items(id)').order('name'))
+export const saveTemplate = (sessionId: string) => rpc<string>('save_session_template', { p_session: sessionId })
+export const applyTemplate = (templateId: string, weekId: string) => rpc<string>('apply_session_template', { p_template: templateId, p_week: weekId })
+export const deleteTemplate = (id: string) => done(supabase.from('session_templates').delete().eq('id', id))

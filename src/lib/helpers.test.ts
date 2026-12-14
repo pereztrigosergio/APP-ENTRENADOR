@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { toCsv } from './csv'
-import { normalizePublicId, friendlyError, ageFromBirthDate, parseReps, describeItem, firstNumber, buildSetRows, toUi, fromUi, pickLast, describeLast, diffLabels, monthGrid, weekRange, sessionDay, dateKey, groupLabel, formatSets, fold, groupByWeek, sessionStatusLabel, currentWeekIndex, weekSummary, adherence, volumeDelta, avgFeeling, periodStart, seriesFor, stepValue, deltaText, MEASURES, initialPrescription, plannedVolume, shiftWeek, weekEnd, monthWeeks, weekLabel, bucketByMonthWeek, type HistPoint, type HistoryRow, type SessionRow } from './helpers'
+import { normalizePublicId, friendlyError, ageFromBirthDate, parseReps, describeItem, firstNumber, buildSetRows, toUi, fromUi, pickLast, describeLast, diffLabels, monthGrid, weekRange, sessionDay, dateKey, groupLabel, formatSets, fold, groupByWeek, sessionStatusLabel, currentWeekIndex, weekSummary, adherence, volumeDelta, avgFeeling, periodStart, seriesFor, stepValue, deltaText, MEASURES, initialPrescription, plannedVolume, shiftWeek, weekEnd, monthWeeks, weekLabel, bucketByMonthWeek, weekPace, type HistPoint, type HistoryRow, type SessionRow } from './helpers'
 
 describe('normalizePublicId', () => {
   it('acepta con o sin # y en minúsculas', () => {
@@ -290,5 +290,15 @@ describe('semanas con fecha', () => {
     expect(weekEnd('2026-12-07')).toBe('2026-12-13')
     expect(shiftWeek('2026-12-07', 1)).toEqual({ start: '2026-12-14', end: '2026-12-20' })
     expect(shiftWeek('2026-12-28', 1)).toEqual({ start: '2027-01-04', end: '2027-01-10' })
+  })
+})
+
+describe('weekPace', () => {
+  it('sin sesiones, completa, al día y retrasado', () => {
+    expect(weekPace(0, 0, 3)).toBe('none')
+    expect(weekPace(3, 3, 2)).toBe('complete')
+    expect(weekPace(3, 0, 1)).toBe('ok')
+    expect(weekPace(3, 1, 3)).toBe('ok')
+    expect(weekPace(3, 0, 3)).toBe('late')
   })
 })

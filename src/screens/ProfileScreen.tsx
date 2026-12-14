@@ -8,7 +8,7 @@ import { EXPORT_HEADER, exportRow, MEASURES, todayIso } from '../lib/helpers'
 
 const ROLE_LABEL = { trainer: 'Entrenador', client: 'Cliente' } as const
 
-export default function ProfileScreen({ profile, onOpen, onNews }: { profile: Profile; onOpen: (s: 'ejercicios' | 'datos' | 'progreso' | 'medidas') => void; onNews: () => void }) {
+export default function ProfileScreen({ profile, onOpen, onNews }: { profile: Profile; onOpen: (s: 'ejercicios' | 'datos' | 'progreso') => void; onNews: () => void }) {
   const trainer = profile.role === 'trainer'
   const [exporting, setExporting] = useState(false)
   const [exportMsg, setExportMsg] = useState<string | null>(null)
@@ -67,19 +67,13 @@ export default function ProfileScreen({ profile, onOpen, onNews }: { profile: Pr
       {!trainer && <ClientLinks />}
       <div className="menu">
         {!trainer && (
-          <button className="menurow" onClick={() => onOpen('medidas')}>
-            <span><b>Medidas corporales</b><small>Peso, cintura, brazo… y cómo medirlas</small></span>
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
-          </button>
-        )}
-        {!trainer && (
           <button className="menurow" onClick={() => onOpen('progreso')}>
             <span><b>Mi progreso</b><small>Gráficas de tus kilos y series</small></span>
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
           </button>
         )}
         <button className="menurow" onClick={() => onOpen(trainer ? 'ejercicios' : 'datos')}>
-          <span><b>{trainer ? 'Mis ejercicios' : 'Mis datos y privacidad'}</b><small>{trainer ? 'Tu biblioteca de ejercicios' : 'Elige qué ve tu entrenador'}</small></span>
+          <span><b>{trainer ? 'Mis ejercicios' : 'Mis datos y medidas'}</b><small>{trainer ? 'Tu biblioteca de ejercicios' : 'Tu ficha, privacidad y medidas corporales'}</small></span>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
         </button>
         <button className="menurow" disabled={exporting} onClick={() => exportData('sets')}>

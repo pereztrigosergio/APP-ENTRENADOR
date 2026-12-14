@@ -3,6 +3,7 @@ import { clientSessions, myClients, removeLink, requestClient } from '../lib/api
 import { normalizePublicId, weekSummary, type ClientRow } from '../lib/helpers'
 import ConfirmDialog, { type Ask } from '../components/ConfirmDialog'
 import Loading from '../components/Loading'
+import TodayCard from '../components/TodayCard'
 
 export default function ClientsScreen({ onOpen }: { onOpen: (c: ClientRow) => void }) {
   const [rows, setRows] = useState<ClientRow[] | null>(null)
@@ -62,6 +63,8 @@ export default function ClientsScreen({ onOpen }: { onOpen: (c: ClientRow) => vo
         </form>
       )}
       {msg && <p className={'msg ' + msg.kind} role={msg.kind === 'error' ? 'alert' : undefined} style={{ marginTop: 12 }}>{msg.text}</p>}
+
+      {accepted.length > 0 && <TodayCard rows={accepted} onOpen={onOpen} />}
 
       <section className="block cgrid">
         {rows === null && !msg && <Loading />}

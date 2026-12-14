@@ -24,7 +24,7 @@ const ICONS: Record<string, string> = {
 }
 
 type Tab = 'clientes' | 'entrenos' | 'perfil'
-type Sub = 'ejercicios' | 'datos' | 'progreso' | 'medidas'
+type Sub = 'ejercicios' | 'datos' | 'progreso'
 
 export default function Home({ userId }: { userId: string }) {
   const [profile, setProfile] = useState<Profile | null>(null)
@@ -65,8 +65,7 @@ export default function Home({ userId }: { userId: string }) {
         {sub ? (
           <SubScreen back="Perfil" onBack={() => setSub(null)}>
             {sub === 'ejercicios' && <ExercisesScreen />}
-            {sub === 'medidas' && <MeasuresScreen userId={profile.id} />}
-            {sub === 'datos' && <MyDataScreen userId={profile.id} />}
+            {sub === 'datos' && (<><MyDataScreen userId={profile.id} /><MeasuresScreen userId={profile.id} /></>)}
             {sub === 'progreso' && (<><h1 className="brand">Mi progreso</h1><ChartsPanel clientId={null} /></>)}
           </SubScreen>
         ) : (
