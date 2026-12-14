@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { clientProgress, clientWeekVolume } from '../lib/api'
+import { clientProgress, clientVolume, clientWeekVolume } from '../lib/api'
 import {
-  adherence, avgFeeling, currentWeekIndex, FEELINGS, formatKg, formatSets, formatDay, groupByWeek, groupLabel,
+  adherence, avgFeeling, currentWeekIndex, FEELINGS, formatKg, formatSets, formatDay, groupByWeek, groupLabel, monthRange,
   volumeDelta, type ProgressRow, type SessionRow, type VolumeRow
 } from '../lib/helpers'
 
@@ -12,6 +12,7 @@ export default function OverviewPanel({ clientId, sessions }: { clientId: string
   const prev = idx > 0 ? weeks[idx - 1] : null
   const [now, setNow] = useState<VolumeRow[] | null>(null)
   const [before, setBefore] = useState<VolumeRow[]>([])
+  const [month, setMonth] = useState<VolumeRow[] | null>(null)
   const [prog, setProg] = useState<ProgressRow[] | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -20,9 +21,12 @@ export default function OverviewPanel({ clientId, sessions }: { clientId: string
     Promise.all([clientWeekVolume(clientId, cur.week_id), prev ? clientWeekVolume(clientId, prev.week_id) : Promise.resolve([])])
       .then(([a, b]) => { setNow(a); setBefore(b) })
       .catch(e => setError((e as Error).message))
+    const [mFrom, mTo] = monthRange(new Date())
+    clientVolume(clientId, mFrom, mTo).then(setMonth).catch(() => setMonth([]))
     clientProgress(clientId).then(setProg).catch(e => setError((e as Error).message))
   }, [clientId, cur.week_id, prev?.week_id])
 
+  const tot = (r: VolumeRow[] | null) => r ? formatSets(r.reduce((a, x) => a + x.sets_done, 0)) + ' series · ' + formatKg(r.reduce((a, x) => a + x.tonnage, 0)) + ' kg' : '…'
   const ad = adherence(weeks)
   const feel = avgFeeling(sessions)
   const feelLabel = FEELINGS.find(f => f[0] === feel)?.[2] ?? '—'
@@ -38,6 +42,11 @@ export default function OverviewPanel({ clientId, sessions }: { clientId: string
       <div className="stats">
         <div className="stat"><small>Cumplimiento (4 semanas)</small><b>{ad.total ? ad.pct + ' %' : '—'}</b><small>{ad.done} de {ad.total} sesiones</small></div>
         <div className="stat"><small>Sensación media</small><b>{feelLabel}</b><small>últimas 5 sesiones</small></div>
+      </div>
+
+      <div className="stats">
+        <div className="stat"><small>Volumen de esta semana</small><b>{tot(now)}</b></div>
+        <div className="stat"><small>Volumen de este mes</small><b>{tot(month)}</b></div>
       </div>
 
       <p className="sec-title">SESIONES POR SEMANA</p>
