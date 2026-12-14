@@ -1,11 +1,18 @@
 // Al publicar una actualización: sube APP_VERSION y añade una entrada ARRIBA en CHANGELOG.
 // El aviso de novedades sale una sola vez por dispositivo y versión.
-export const APP_VERSION = '1.8'
+export const APP_VERSION = '1.9'
 
 export type Note = { text: string; for?: 'trainer' | 'client' }
 export type Release = { version: string; date: string; notes: Note[] }
 
 export const CHANGELOG: Release[] = [
+  {
+    version: '1.9',
+    date: '14 dic 2026',
+    notes: [
+      { text: 'El Calendario del progreso sigue ahí: ves de un vistazo qué días ha entrenado cada cliente y, al tocar un día, lo que hizo.', for: 'trainer' }
+    ]
+  },
   {
     version: '1.8',
     date: '14 dic 2026',
@@ -13,7 +20,6 @@ export const CHANGELOG: Release[] = [
       { text: 'En Clientes, una tarjeta «Hoy» te dice quién ha entrenado hoy y quién va retrasado esta semana.', for: 'trainer' },
       { text: 'Plantillas: guarda una sesión como plantilla y añádela a cualquier semana o cliente con un toque.', for: 'trainer' },
       { text: 'Las semanas en borrador se ven con un aviso claro arriba.', for: 'trainer' },
-      { text: 'Quitamos la vista «Calendario» del progreso: el resto de vistas ya lo cuentan.', for: 'trainer' },
       { text: '«Mis datos» y «Medidas corporales» están ahora en una sola pantalla.', for: 'client' },
       { text: 'Si te quedas sin conexión mientras entrenas, un aviso te dice que tus series se guardan en el móvil.', for: 'client' }
     ]
