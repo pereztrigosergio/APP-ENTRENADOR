@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useBackNav } from '../lib/useBackNav'
+import { showToast } from '../components/toast'
 import { deleteSetLog, loadLast, loadSetLogs, saveSetLogs, upsertLog } from '../lib/api'
 import {
   buildSetRows, describeLast, FEELINGS, fromUi, toUi, todayIso,
@@ -7,6 +8,18 @@ import {
 } from '../lib/helpers'
 
 type Row = UiRow & { id?: string }
+
+// Borrador en el móvil: si se corta la señal o se cierra la app, las series no se pierden.
+const draftKey = (logId: string) => 'entrenos:draft:' + logId
+function readDraft(logId: string): Row[] | null {
+  try {
+    const raw = localStorage.getItem(draftKey(logId))
+    const v = raw ? JSON.parse(raw) : null
+    return Array.isArray(v) && v.length > 0 ? (v as Row[]) : null
+  } catch { return null }
+}
+function writeDraft(logId: string, rows: Row[]) { try { localStorage.setItem(draftKey(logId), JSON.stringify(rows)) } catch { /* sin espacio: se ignora */ } }
+function clearDraft(logId: string) { try { localStorage.removeItem(draftKey(logId)) } catch { /* nada */ } }
 
 const Check = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg>
@@ -32,17 +45,26 @@ export default function SessionScreen({ session, log: initialLog, onBack }: { se
 
   useEffect(() => {
     const ids = Array.from(new Set(session.items.flatMap(i => [i.exercise_id, ...i.variants.map(v => v.exercise_id)])))
+    const draft = initialLog ? readDraft(initialLog.id) : null
+    const open = (r: Row[]) => {
+      const firstPending = session.items.find(i => r.some(x => x.item_id === i.id && !x.done))
+      setOpenIds([(firstPending ?? session.items[0])?.id].filter((x): x is string => !!x))
+    }
     Promise.all([initialLog ? loadSetLogs(initialLog.id) : Promise.resolve([]), loadLast(ids, initialLog?.id)])
       .then(([saved, hist]) => {
-        const r = toRows(saved)
+        const r = draft ?? toRows(saved)
         setLast(hist)
         setRows(r)
-        const firstPending = session.items.find(i => r.some(x => x.item_id === i.id && !x.done))
-        setOpenIds([(firstPending ?? session.items[0])?.id].filter((x): x is string => !!x))
+        open(r)
+        if (draft) setMsg({ kind: 'info', text: 'Hemos recuperado tus series guardadas en el móvil.' })
       })
-      .catch(fail)
+      .catch(e => { if (draft) { setRows(draft); open(draft); setMsg({ kind: 'info', text: 'Sin conexión: te mostramos tus series guardadas en el móvil.' }) } else fail(e) })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialLog?.id, session.id])
+
+  useEffect(() => { if (log && rows && rows.length > 0) writeDraft(log.id, rows) }, [log, rows])
+
+  const leave = () => { if (log) clearDraft(log.id); onBack() }
 
   async function start() {
     setBusy(true); setMsg(null)
@@ -68,9 +90,9 @@ export default function SessionScreen({ session, log: initialLog, onBack }: { se
       setBusy(true)
       const ok = await persist()
       setBusy(false)
-      if (!ok) return
+      if (!ok) { showToast('Sin conexión: series guardadas en el móvil'); onBack(); return }
     }
-    onBack()
+    leave()
   }
 
   async function finish() {
@@ -80,7 +102,7 @@ export default function SessionScreen({ session, log: initialLog, onBack }: { se
     try {
       if (!(await persist())) return
       await upsertLog(session.id, { status: 'done', feeling, feeling_note: feelingNote.trim() || null, completed_at: new Date().toISOString() })
-      onBack()
+      leave()
     } catch (e) { fail(e) } finally { setBusy(false) }
   }
 

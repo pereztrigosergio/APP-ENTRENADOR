@@ -1,11 +1,18 @@
 // Al publicar una actualización: sube APP_VERSION y añade una entrada ARRIBA en CHANGELOG.
 // El aviso de novedades sale una sola vez por dispositivo y versión.
-export const APP_VERSION = '1.6'
+export const APP_VERSION = '1.7'
 
 export type Note = { text: string; for?: 'trainer' | 'client' }
 export type Release = { version: string; date: string; notes: Note[] }
 
 export const CHANGELOG: Release[] = [
+  {
+    version: '1.7',
+    date: '14 dic 2026',
+    notes: [
+      { text: 'Si se corta la señal mientras entrenas, tus series se guardan en el móvil y no se pierden. Se envían al entrenador cuando vuelvas a entrar.', for: 'client' }
+    ]
+  },
   {
     version: '1.6',
     date: '14 dic 2026',
