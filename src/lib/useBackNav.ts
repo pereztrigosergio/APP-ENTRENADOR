@@ -1,35 +1,44 @@
 import { useEffect, useRef } from 'react'
 
+type Entry = { close: () => void; pushed: boolean }
+
 let ignore = 0
-const stack: symbol[] = []
+const stack: Entry[] = []
+let listening = false
+
+// Un solo oyente para toda la app: el gesto «atrás» o Esc cierran únicamente la pantalla de encima.
+function onPop() {
+  if (ignore > 0) { ignore--; return }
+  const top = stack[stack.length - 1]
+  if (!top) return
+  top.pushed = false
+  top.close()
+}
+function onKey(e: KeyboardEvent) {
+  if (e.key === 'Escape') stack[stack.length - 1]?.close()
+}
+function listen() {
+  if (listening) return
+  listening = true
+  window.addEventListener('popstate', onPop)
+  window.addEventListener('keydown', onKey)
+}
 
 /**
- * Hace que el gesto de «atrás» del móvil (deslizar desde el borde, botón atrás de Android) y la tecla Esc del ordenador
- * cierren esta pantalla en lugar de salir de la app. Si hay varias abiertas, Esc cierra solo la de encima.
+ * Hace que el gesto de «atrás» del móvil (deslizar desde el borde, botón atrás de Android) y la tecla Esc
+ * cierren esta pantalla en lugar de salir de la app. Si hay varias abiertas, solo cierra la de encima.
  */
 export function useBackNav(close: () => void) {
   const ref = useRef(close)
   ref.current = close
   useEffect(() => {
-    const id = Symbol('nav')
-    stack.push(id)
-    let pushed = true
+    listen()
+    const entry: Entry = { close: () => ref.current(), pushed: true }
+    stack.push(entry)
     history.pushState({ nav: true }, '')
-    const onPop = () => {
-      if (ignore > 0) { ignore--; return }
-      pushed = false
-      ref.current()
-    }
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && stack[stack.length - 1] === id) ref.current()
-    }
-    window.addEventListener('popstate', onPop)
-    window.addEventListener('keydown', onKey)
     return () => {
-      window.removeEventListener('popstate', onPop)
-      window.removeEventListener('keydown', onKey)
-      stack.splice(stack.indexOf(id), 1)
-      if (pushed) { ignore++; history.back() }
+      stack.splice(stack.indexOf(entry), 1)
+      if (entry.pushed) { ignore++; history.back() }
     }
   }, [])
 }

@@ -1,11 +1,18 @@
 // Al publicar una actualización: sube APP_VERSION y añade una entrada ARRIBA en CHANGELOG.
 // El aviso de novedades sale una sola vez por dispositivo y versión.
-export const APP_VERSION = '1.5'
+export const APP_VERSION = '1.6'
 
 export type Note = { text: string; for?: 'trainer' | 'client' }
 export type Release = { version: string; date: string; notes: Note[] }
 
 export const CHANGELOG: Release[] = [
+  {
+    version: '1.6',
+    date: '14 dic 2026',
+    notes: [
+      { text: 'Al guardar un ejercicio, te quedas en la semana que estabas programando: ya no vuelve a la pantalla anterior.', for: 'trainer' }
+    ]
+  },
   {
     version: '1.5',
     date: '10 dic 2026',
