@@ -1,11 +1,18 @@
 // Al publicar una actualización: sube APP_VERSION y añade una entrada ARRIBA en CHANGELOG.
 // El aviso de novedades sale una sola vez por dispositivo y versión.
-export const APP_VERSION = '1.12'
+export const APP_VERSION = '1.13'
 
 export type Note = { text: string; for?: 'trainer' | 'client' }
 export type Release = { version: string; date: string; notes: Note[] }
 
 export const CHANGELOG: Release[] = [
+  {
+    version: '1.13',
+    date: '15 dic 2026',
+    notes: [
+      { text: 'En cada sesión, el resumen de series muestra todos los grupos musculares (antes solo salían tres y se quedaba fuera, por ejemplo, el core).', for: 'trainer' }
+    ]
+  },
   {
     version: '1.12',
     date: '15 dic 2026',

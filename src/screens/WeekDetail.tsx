@@ -247,7 +247,7 @@ export default function WeekDetail({ client, week, weeks, exercises, monthLabel,
             </div>
             {s.program_items.length > 0 && (
               <p className="muted small-text" style={{ margin: '0 14px 8px' }}>
-                {setsOf(s)} series · {plannedVolume([s], exercises).slice(0, 3).map(r => groupLabel(r.muscle_group) + ' ' + formatSets(r.sets_done)).join(' · ')}
+                {setsOf(s)} series · {plannedVolume([s], exercises).map(r => groupLabel(r.muscle_group) + ' ' + formatSets(r.sets_done)).join(' · ')}
               </p>
             )}
             {!isClosed && (
