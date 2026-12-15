@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { myLogs, myProgram, upsertLog } from '../lib/api'
-import { bucketByMonthWeek, formatDay, todayIso, weekEnd, weekLabel, type ProgSession, type SessionLog } from '../lib/helpers'
+import { cacheGet, cacheSet, flushPending, pendingAsLog, pendingList } from '../lib/offline'
+import { showToast } from '../components/toast'
+import { bucketByMonthWeek, formatDay, todayIso, weekEnd, weekLabel, type ProgSession, type ProgWeek, type SessionLog } from '../lib/helpers'
 import SessionScreen from './SessionScreen'
 import ClientLinks from './ClientLinks'
 import Loading from '../components/Loading'
@@ -13,21 +15,45 @@ const Arrow = ({ left }: { left: boolean }) => (
 
 export default function TrainingScreen() {
   const [sessions, setSessions] = useState<WS[] | null>(null)
-  const [logs, setLogs] = useState<SessionLog[]>([])
+  const [rawLogs, setLogs] = useState<SessionLog[]>([])
+  const [pendN, setPendN] = useState(() => pendingList().length)
+  const [offline, setOffline] = useState(false)
+  const pends = pendingList()
+  const logs: SessionLog[] = [...rawLogs.filter(l => !pends.some(p => p.sessionId === l.session_id)), ...pends.map(pendingAsLog)]
   const [month, setMonth] = useState(() => { const t = new Date(); return new Date(t.getFullYear(), t.getMonth(), 1) })
   const [open, setOpen] = useState<ProgSession | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   const load = useCallback(async () => {
-    try {
-      const [w, l] = await Promise.all([myProgram(), myLogs()])
+    const apply = (w: ProgWeek[], l: SessionLog[]) => {
       setSessions(w.flatMap(x => x.sessions.map(sess => ({ ...sess, starts_on: x.starts_on }))))
       setLogs(l)
+    }
+    try {
+      const [w, l] = await Promise.all([myProgram(), myLogs()])
+      cacheSet('program', w); cacheSet('logs', l)
+      apply(w, l); setOffline(false); setError(null)
     } catch (e) {
-      setError((e as Error).message)
+      const w = cacheGet<ProgWeek[]>('program')
+      if (w) { apply(w, cacheGet<SessionLog[]>('logs') ?? []); setOffline(true) } else setError((e as Error).message)
     }
   }, [])
   useEffect(() => { void load() }, [load])
+
+  const sendNow = useCallback(async () => {
+    const n = await flushPending()
+    setPendN(pendingList().length)
+    if (n > 0) { showToast('Entrenamientos enviados ✓'); void load() }
+  }, [load])
+  useEffect(() => {
+    const upd = () => setPendN(pendingList().length)
+    const onVis = () => { if (document.visibilityState === 'visible') void sendNow() }
+    window.addEventListener('entrenos:pending', upd)
+    window.addEventListener('online', sendNow)
+    document.addEventListener('visibilitychange', onVis)
+    void sendNow()
+    return () => { window.removeEventListener('entrenos:pending', upd); window.removeEventListener('online', sendNow); document.removeEventListener('visibilitychange', onVis) }
+  }, [sendNow])
 
   async function setDate(s: WS, date: string) {
     setError(null)
@@ -100,6 +126,13 @@ export default function TrainingScreen() {
       <ClientLinks onlyPending />
       {error && <p className="msg error" role="alert">{error}</p>}
       {sessions === null && !error && <Loading />}
+      {offline && <p className="offlinebar" role="status">Sin conexión · te mostramos tu último programa guardado.</p>}
+      {pendN > 0 && (
+        <p className="offlinebar" role="status">
+          Tienes {pendN} entrenamiento{pendN === 1 ? '' : 's'} guardado{pendN === 1 ? '' : 's'} en el móvil sin enviar.{pends[0]?.error ? ' (' + pends[0].error + ')' : ''}{' '}
+          <button className="small" onClick={() => void sendNow()}>Enviar ahora</button>
+        </p>
+      )}
       {todayCard}
       {sessions && sessions.length === 0 && <p className="hint">Tu entrenador aún no te ha publicado ninguna semana.</p>}
 

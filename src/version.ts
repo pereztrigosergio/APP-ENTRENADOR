@@ -1,11 +1,22 @@
 // Al publicar una actualización: sube APP_VERSION y añade una entrada ARRIBA en CHANGELOG.
 // El aviso de novedades sale una sola vez por dispositivo y versión.
-export const APP_VERSION = '1.10'
+export const APP_VERSION = '1.11'
 
 export type Note = { text: string; for?: 'trainer' | 'client' }
 export type Release = { version: string; date: string; notes: Note[] }
 
 export const CHANGELOG: Release[] = [
+  {
+    version: '1.11',
+    date: '15 dic 2026',
+    notes: [
+      { text: 'Ahora puedes terminar y guardar el entrenamiento aunque no haya conexión: se guarda en el móvil y se envía solo cuando vuelva la señal.', for: 'client' },
+      { text: 'Si has hecho otro ejercicio distinto al programado, elígelo de la lista completa.', for: 'client' },
+      { text: 'Cada ejercicio muestra de qué grupo muscular es.', for: 'client' },
+      { text: 'Cada ejercicio muestra de qué grupo muscular es.', for: 'trainer' },
+      { text: 'Puedes mover las sesiones de orden con las flechas ▲ ▼ y la pantalla se queda donde estabas.', for: 'trainer' }
+    ]
+  },
   {
     version: '1.10',
     date: '14 dic 2026',

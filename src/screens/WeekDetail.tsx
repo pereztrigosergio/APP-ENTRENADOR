@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import {
   addSession, copyWeek, createExercise, deleteItem, deleteSession, deleteWeek, duplicateSession, renameSession,
-  reorderItems, saveItem, setWeekVisible, updateExercise, updateItemFields, saveTemplate, applyTemplate } from '../lib/api'
+  reorderItems, saveItem, setWeekVisible, updateExercise, updateItemFields, saveTemplate, applyTemplate, reorderSessions } from '../lib/api'
 import {
   describeItem, formatSets, groupLabel, initialPrescription, parseReps, plannedVolume, shiftWeek, weekEnd, weekLabel, todayIso,
   type Exercise, type Item, type Session, type Week
@@ -65,6 +65,17 @@ export default function WeekDetail({ client, week, weeks, exercises, monthLabel,
   }
 
   const nameOf = (id: string) => exercises.find(x => x.id === id)?.name ?? '—'
+  const groupOf = (id: string) => { const g = exercises.find(x => x.id === id)?.muscle_group; return g ? groupLabel(g) : '' }
+
+  async function moveSession(n: number, d: -1 | 1) {
+    const ids = week.program_sessions.map(x => x.id)
+    const j = n + d
+    if (j < 0 || j >= ids.length) return
+    const moved = ids[n]
+    ;[ids[n], ids[j]] = [ids[j], ids[n]]
+    await act(() => reorderSessions(ids))
+    requestAnimationFrame(() => document.getElementById('s-' + moved)?.scrollIntoView({ block: 'center', behavior: 'smooth' }))
+  }
   const setsOf = (s: Session) => s.program_items.reduce((a, i) => a + i.sets, 0)
   const totalSets = week.program_sessions.reduce((a, s) => a + setsOf(s), 0)
   const end = weekEnd(week.starts_on)
@@ -211,10 +222,10 @@ export default function WeekDetail({ client, week, weeks, exercises, monthLabel,
           note="Series programadas: 1 para el grupo principal de cada ejercicio y 0,5 para cada secundario. Los kilos son series × repeticiones × peso." />
       </details>
 
-      {week.program_sessions.map(s => {
+      {week.program_sessions.map((s, sn) => {
         const isClosed = closed.includes(s.id)
         return (
-          <section className="pcard" key={s.id}>
+          <section className="pcard" key={s.id} id={'s-' + s.id}>
             <div className="pcard-head">
               <input
                 key={s.id + s.title}
@@ -225,6 +236,12 @@ export default function WeekDetail({ client, week, weeks, exercises, monthLabel,
                   if (t !== '' && t !== s.title) void act(() => renameSession(s.id, t))
                 }}
               />
+              {week.program_sessions.length > 1 && (
+                <>
+                  <button className="iconbtn" aria-label="Subir sesión" disabled={sn === 0} onClick={() => void moveSession(sn, -1)}>▲</button>
+                  <button className="iconbtn" aria-label="Bajar sesión" disabled={sn === week.program_sessions.length - 1} onClick={() => void moveSession(sn, 1)}>▼</button>
+                </>
+              )}
               <button className="iconbtn" aria-label={isClosed ? 'Desplegar sesión' : 'Plegar sesión'} aria-expanded={!isClosed}
                 onClick={() => setClosed(c => (c.includes(s.id) ? c.filter(x => x !== s.id) : [...c, s.id]))}><Chevron up={!isClosed} /></button>
             </div>
@@ -246,6 +263,7 @@ export default function WeekDetail({ client, week, weeks, exercises, monthLabel,
                           <span className="pnum">{n + 1}</span>
                           <span className="pmain">
                             <b>{nameOf(i.exercise_id)}</b>
+                            {groupOf(i.exercise_id) && <small className="exgroup">{groupOf(i.exercise_id)}</small>}
                             {hints && <small className="hint-warm">{hints}</small>}
                           </span>
                         </button>

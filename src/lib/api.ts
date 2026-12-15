@@ -244,3 +244,12 @@ export const listTemplates = () => ok<Template[]>(supabase.from('session_templat
 export const saveTemplate = (sessionId: string) => rpc<string>('save_session_template', { p_session: sessionId })
 export const applyTemplate = (templateId: string, weekId: string) => rpc<string>('apply_session_template', { p_template: templateId, p_week: weekId })
 export const deleteTemplate = (id: string) => done(supabase.from('session_templates').delete().eq('id', id))
+
+export const reorderSessions = async (orderedIds: string[]): Promise<void> => {
+  // primero posiciones temporales, para no chocar si la base de datos exige posiciones únicas
+  await Promise.all(orderedIds.map((id, i) => done(supabase.from('program_sessions').update({ position: 1000 + i }).eq('id', id))))
+  await Promise.all(orderedIds.map((id, i) => done(supabase.from('program_sessions').update({ position: i + 1 }).eq('id', id))))
+}
+
+export type CatalogEx = { id: string; name: string; muscle_group: string | null }
+export const myCatalog = () => rpc<CatalogEx[]>('my_exercise_catalog')

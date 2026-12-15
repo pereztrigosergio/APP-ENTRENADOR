@@ -1,25 +1,16 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useBackNav } from '../lib/useBackNav'
 import { showToast } from '../components/toast'
-import { deleteSetLog, loadLast, loadSetLogs, saveSetLogs, upsertLog } from '../lib/api'
+import { deleteSetLog, loadLast, loadSetLogs, myCatalog, saveSetLogs, upsertLog, type CatalogEx } from '../lib/api'
+import { cacheGet, cacheSet, clearDraft, enqueue, getPending, readDraft, syncSession, writeDraft, type Pending } from '../lib/offline'
+import ExerciseChooser from '../components/ExerciseChooser'
 import {
-  buildSetRows, describeLast, FEELINGS, fromUi, toUi, todayIso,
+  buildSetRows, describeLast, FEELINGS, groupLabel, fromUi, toUi, todayIso,
   type LastMap, type ProgSession, type SessionLog, type UiRow
 } from '../lib/helpers'
 
 type Row = UiRow & { id?: string }
 
-// Borrador en el móvil: si se corta la señal o se cierra la app, las series no se pierden.
-const draftKey = (logId: string) => 'entrenos:draft:' + logId
-function readDraft(logId: string): Row[] | null {
-  try {
-    const raw = localStorage.getItem(draftKey(logId))
-    const v = raw ? JSON.parse(raw) : null
-    return Array.isArray(v) && v.length > 0 ? (v as Row[]) : null
-  } catch { return null }
-}
-function writeDraft(logId: string, rows: Row[]) { try { localStorage.setItem(draftKey(logId), JSON.stringify(rows)) } catch { /* sin espacio: se ignora */ } }
-function clearDraft(logId: string) { try { localStorage.removeItem(draftKey(logId)) } catch { /* nada */ } }
 
 const Check = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg>
@@ -32,6 +23,9 @@ export default function SessionScreen({ session, log: initialLog, onBack }: { se
   const [log, setLog] = useState<SessionLog | null>(initialLog)
   const [rows, setRows] = useState<Row[] | null>(null)
   const [last, setLast] = useState<LastMap>({})
+  const [catalog, setCatalog] = useState<CatalogEx[]>(() => cacheGet<CatalogEx[]>('catalog') ?? [])
+  const [chooser, setChooser] = useState<string | null>(null)
+  const deleted = useRef<string[]>([])
   const [openIds, setOpenIds] = useState<string[]>([])
   const [msg, setMsg] = useState<{ kind: 'error' | 'info'; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
@@ -44,23 +38,26 @@ export default function SessionScreen({ session, log: initialLog, onBack }: { se
   const toRows = (saved: Awaited<ReturnType<typeof loadSetLogs>>): Row[] => saved.map(x => ({ ...toUi(x), id: x.id }))
 
   useEffect(() => {
+    myCatalog().then(c => { setCatalog(c); cacheSet('catalog', c) }).catch(() => undefined)
+  }, [])
+
+  useEffect(() => {
     const ids = Array.from(new Set(session.items.flatMap(i => [i.exercise_id, ...i.variants.map(v => v.exercise_id)])))
-    const draft = initialLog ? readDraft(initialLog.id) : null
-    const open = (r: Row[]) => {
+    const pend = getPending(session.id)
+    const draft = pend ? null : readDraft<Row>(initialLog?.id ?? 'local-' + session.id)
+    const show = (r: Row[], text?: string) => {
+      setRows(r)
       const firstPending = session.items.find(i => r.some(x => x.item_id === i.id && !x.done))
       setOpenIds([(firstPending ?? session.items[0])?.id].filter((x): x is string => !!x))
+      if (text) setMsg({ kind: 'info', text })
     }
-    Promise.all([initialLog ? loadSetLogs(initialLog.id) : Promise.resolve([]), loadLast(ids, initialLog?.id)])
-      .then(([saved, hist]) => {
-        const r = draft ?? toRows(saved)
-        setLast(hist)
-        setRows(r)
-        open(r)
-        if (draft) setMsg({ kind: 'info', text: 'Hemos recuperado tus series guardadas en el móvil.' })
-      })
-      .catch(e => { if (draft) { setRows(draft); open(draft); setMsg({ kind: 'info', text: 'Sin conexión: te mostramos tus series guardadas en el móvil.' }) } else fail(e) })
+    loadLast(ids, initialLog?.id.startsWith('local-') ? undefined : initialLog?.id).then(setLast).catch(() => undefined)
+    if (pend) return show(pend.rows.map(r => ({ ...toUi(r), id: r.id })), 'Este entrenamiento está guardado en el móvil y se enviará solo cuando haya conexión.')
+    if (draft) return show(draft, 'Hemos recuperado tus series guardadas en el móvil.')
+    if (!initialLog || initialLog.id.startsWith('local-')) return
+    loadSetLogs(initialLog.id).then(saved => show(toRows(saved))).catch(fail)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialLog?.id, session.id])
+  }, [session.id])
 
   const [online, setOnline] = useState(() => navigator.onLine)
   useEffect(() => {
@@ -80,37 +77,49 @@ export default function SessionScreen({ session, log: initialLog, onBack }: { se
       setLog(l)
       await saveSetLogs(l.id, buildSetRows(session.items))
       setRows(toRows(await loadSetLogs(l.id)))
-    } catch (e) { fail(e) } finally { setBusy(false) }
+    } catch {
+      // sin conexión: se entrena igualmente y se envía después
+      setLog(l0 => l0 ?? { id: 'local-' + session.id, session_id: session.id, scheduled_date: todayIso(), status: 'planned', feeling: null, feeling_note: null })
+      setRows(buildSetRows(session.items).map(r => toUi(r) as Row))
+    } finally { setBusy(false) }
   }
 
-  async function persist(): Promise<boolean> {
-    if (!log || !rows) return false
+  /** Guarda en el servidor; si no se puede, lo deja en el móvil para enviarlo solo más tarde. Nunca falla. */
+  async function commit(finished: boolean): Promise<'synced' | 'queued'> {
+    if (!log || !rows) return 'synced'
+    const p: Pending = {
+      sessionId: session.id, scheduled_date: log.scheduled_date, rows: rows.map(fromUi), deleted: deleted.current,
+      done: finished, feeling, feeling_note: feelingNote.trim() || null, completed_at: finished ? new Date().toISOString() : null
+    }
     try {
-      await saveSetLogs(log.id, rows.map(fromUi))
-      setRows(toRows(await loadSetLogs(log.id)))
-      return true
-    } catch (e) { fail(e); return false }
+      const l = await syncSession(p)
+      clearDraft(log.id); clearDraft(l.id); clearDraft('local-' + session.id)
+      deleted.current = []
+      return 'synced'
+    } catch {
+      enqueue(p)
+      return 'queued'
+    }
   }
 
   async function goBack() {
     if (log && rows && rows.length > 0) {
       setBusy(true)
-      const ok = await persist()
+      const r = await commit(false)
       setBusy(false)
-      if (!ok) { showToast('Sin conexión: series guardadas en el móvil'); onBack(); return }
+      if (r === 'queued') showToast('Sin conexión: progreso guardado en el móvil')
     }
     leave()
   }
 
   async function finish() {
-    if (!log) return
+    if (!log || !rows) return
     if (feeling === null) return setMsg({ kind: 'error', text: 'Elige cómo te has sentido' })
     setBusy(true); setMsg(null)
-    try {
-      if (!(await persist())) return
-      await upsertLog(session.id, { status: 'done', feeling, feeling_note: feelingNote.trim() || null, completed_at: new Date().toISOString() })
-      leave()
-    } catch (e) { fail(e) } finally { setBusy(false) }
+    const r = await commit(true)
+    setBusy(false)
+    showToast(r === 'synced' ? 'Entrenamiento guardado ✓' : 'Guardado en el móvil. Se enviará solo cuando haya conexión.')
+    leave()
   }
 
   const update = (r: Row, patch: Partial<Row>) => setRows(rows => rows && rows.map(x => (x === r ? { ...x, ...patch } : x)))
@@ -159,7 +168,7 @@ export default function SessionScreen({ session, log: initialLog, onBack }: { se
   }
 
   async function removeExtra(r: Row) {
-    if (r.id) { try { await deleteSetLog(r.id) } catch (e) { return fail(e) } }
+    if (r.id) { try { await deleteSetLog(r.id) } catch { deleted.current.push(r.id) } }
     setRows(rows => rows && rows.filter(x => x !== r))
   }
 
@@ -169,7 +178,9 @@ export default function SessionScreen({ session, log: initialLog, onBack }: { se
   return (
     <div className="sv">
       <div className="sv-inner">
-        {!online && <p className="offlinebar" role="status">Sin conexión · tus series se guardan en el móvil y se envían cuando vuelvas a entrar con señal.</p>}
+        {chooser && <ExerciseChooser list={catalog} current={rows?.find(r => r.item_id === chooser)?.exercise_id ?? ''}
+          onPick={id => { chooseExercise(chooser, id); setChooser(null) }} onCancel={() => setChooser(null)} />}
+        {!online && <p className="offlinebar" role="status">Sin conexión · tus series se guardan en el móvil y se envían solos cuando vuelva la señal.</p>}
         <div className="sv-top">
           <button className="backbtn" aria-label="Volver a Entrenos" disabled={busy} onClick={goBack}>
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
@@ -205,7 +216,9 @@ export default function SessionScreen({ session, log: initialLog, onBack }: { se
           const itemRows = rows!.filter(r => r.item_id === item.id)
           const chosen = itemRows[0]?.exercise_id ?? item.exercise_id
           const options = [{ exercise_id: item.exercise_id, name: item.exercise_name }, ...item.variants]
-          const name = options.find(o => o.exercise_id === chosen)?.name ?? item.exercise_name
+          const cx = catalog.find(c => c.id === chosen)
+          const name = options.find(o => o.exercise_id === chosen)?.name ?? cx?.name ?? item.exercise_name
+          const group = cx?.muscle_group ? groupLabel(cx.muscle_group) : ''
           const isOpen = openIds.includes(item.id)
           const doneCount = itemRows.filter(r => r.done).length
           const pauta = item.sets + ' × ' + item.reps + (item.weight_kg !== null ? ' · ' + item.weight_kg + ' kg' : '')
@@ -214,6 +227,7 @@ export default function SessionScreen({ session, log: initialLog, onBack }: { se
               <button className="ex-head" aria-expanded={isOpen} onClick={() => setOpenIds(ids => (ids.includes(item.id) ? ids.filter(x => x !== item.id) : [...ids, item.id]))}>
                 <span>
                   <span className="ex-name">{name}</span>
+                  {group && <span className="exgroup">{group}</span>}
                   <span className="ex-meta">{isOpen ? 'Pauta ' + pauta : doneCount + '/' + itemRows.length + ' series · ' + pauta}</span>
                 </span>
                 <Chevron up={isOpen} />
@@ -228,6 +242,7 @@ export default function SessionScreen({ session, log: initialLog, onBack }: { se
                         ))}
                       </div>
                     )}
+                    {catalog.length > 0 && <button type="button" className="swapbtn" onClick={() => setChooser(item.id)}>¿Has hecho otro ejercicio? Elígelo de la lista</button>}
                     {item.note && <div className="nota"><b>Nota de tu entrenador · </b>{item.note}</div>}
                   </div>
                   <div className="sets-head"><span>SERIE</span><span>ÚLTIMA VEZ</span><span>REPS</span><span>KG</span><span /></div>
