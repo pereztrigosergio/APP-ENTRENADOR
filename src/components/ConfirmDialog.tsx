@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useBackNav } from '../lib/useBackNav'
 
 export type Ask = {
   title: string
@@ -10,11 +10,7 @@ export type Ask = {
 }
 
 export default function ConfirmDialog({ ask, onConfirm, onCancel }: { ask: Ask; onConfirm: () => void; onCancel: () => void }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onCancel() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onCancel])
+  useBackNav(onCancel)
 
   return (
     <div className="overlay" onClick={onCancel}>

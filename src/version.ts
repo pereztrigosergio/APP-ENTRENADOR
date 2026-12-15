@@ -1,11 +1,18 @@
 // Al publicar una actualización: sube APP_VERSION y añade una entrada ARRIBA en CHANGELOG.
 // El aviso de novedades sale una sola vez por dispositivo y versión.
-export const APP_VERSION = '1.11'
+export const APP_VERSION = '1.12'
 
 export type Note = { text: string; for?: 'trainer' | 'client' }
 export type Release = { version: string; date: string; notes: Note[] }
 
 export const CHANGELOG: Release[] = [
+  {
+    version: '1.12',
+    date: '15 dic 2026',
+    notes: [
+      { text: 'Al borrar una sesión, quitar un ejercicio o guardar cambios ya no te saca a la pantalla anterior. El botón «atrás» del móvil cierra solo la ventana que tienes encima.', for: 'trainer' }
+    ]
+  },
   {
     version: '1.11',
     date: '15 dic 2026',
