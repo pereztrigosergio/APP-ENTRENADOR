@@ -4,11 +4,10 @@ import {
   dateKey, FEELINGS, formatDay, groupByWeek, monthGrid, sessionDay, sessionStatusLabel, todayIso, type SessionRow
 } from '../lib/helpers'
 import SessionDetail from './SessionDetail'
-import MonthVolume, { WeekVolume } from './VolumePanel'
-import OverviewPanel from './OverviewPanel'
+import MonthVolume from './VolumePanel'
+import PeriodSummary from './PeriodSummary'
 import Loading from '../components/Loading'
 import { memory } from '../lib/memory'
-import MonthsView from './MonthsView'
 import ChartsPanel from './ChartsPanel'
 
 const DOW = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
@@ -19,8 +18,7 @@ const Arrow = ({ left }: { left: boolean }) => (
 
 export default function ProgressScreen({ client, onDeep }: { client: { id: string; name: string }; onDeep?: (open: boolean) => void }) {
   const [sessions, setSessions] = useState<SessionRow[] | null>(null)
-  const [view, setView] = useState<'resumen' | 'semanas' | 'graficas' | 'calendario'>(() => (memory.get('pv:' + client.id) as 'resumen') ?? 'resumen')
-  const [weekId, setWeekId] = useState<string | null>(null)
+  const [view, setView] = useState<'resumen' | 'graficas' | 'calendario'>(() => (['resumen', 'graficas', 'calendario'].includes(memory.get('pv:' + client.id) ?? '') ? memory.get('pv:' + client.id) as 'resumen' : 'resumen'))
   const [month, setMonth] = useState(() => { const t = new Date(); return new Date(t.getFullYear(), t.getMonth(), 1) })
   const [day, setDay] = useState<string | null>(null)
   const [detail, setDetail] = useState<SessionRow | null>(null)
@@ -28,12 +26,7 @@ export default function ProgressScreen({ client, onDeep }: { client: { id: strin
 
   useEffect(() => {
     clientSessions(client.id)
-      .then(rows => {
-        setSessions(rows)
-        const weeks = groupByWeek(rows)
-        const active = [...weeks].reverse().find(w => w.sessions.some(s => s.status !== 'new'))
-        setWeekId((active ?? weeks[weeks.length - 1])?.week_id ?? null)
-      })
+      .then(setSessions)
       .catch(e => setError((e as Error).message))
   }, [client.id])
 
@@ -50,17 +43,15 @@ export default function ProgressScreen({ client, onDeep }: { client: { id: strin
 
   return (
     <>
-      <div className="seg wide4" role="group" aria-label="Vista">
+      <div className="seg wide3" role="group" aria-label="Vista">
         <button aria-pressed={view === 'resumen'} onClick={() => { memory.set('pv:' + client.id, 'resumen'); setView('resumen') }}>Resumen</button>
-        <button aria-pressed={view === 'semanas'} onClick={() => { memory.set('pv:' + client.id, 'semanas'); setView('semanas') }}>Meses</button>
         <button aria-pressed={view === 'graficas'} onClick={() => { memory.set('pv:' + client.id, 'graficas'); setView('graficas') }}>Gráficas</button>
         <button aria-pressed={view === 'calendario'} onClick={() => { memory.set('pv:' + client.id, 'calendario'); setView('calendario') }}>Calendario</button>
       </div>
 
       {view === 'graficas' && <ChartsPanel clientId={client.id} />}
-      {view === 'resumen' && <OverviewPanel clientId={client.id} sessions={sessions} />}
+      {view === 'resumen' && <PeriodSummary clientId={client.id} sessions={sessions} onOpen={setDetail} />}
 
-      {view === 'semanas' && <MonthsView sessions={sessions} clientId={client.id} onOpen={setDetail} />}
 
       {view === 'calendario' && (() => {
         const today = todayIso()

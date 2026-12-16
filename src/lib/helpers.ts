@@ -546,3 +546,12 @@ export function weekPace(total: number, done: number, isoDow: number): 'none' | 
   if (done >= total) return 'complete'
   return done < Math.floor((total * isoDow) / 7) ? 'late' : 'ok'
 }
+
+type SetLike = { done: boolean; reps_done: number | null; weight_done: number | null }
+/** Una serie cuenta si está marcada o si el cliente ha escrito repeticiones o kilos (aunque olvidara el ✓). */
+export const setLogged = (r: SetLike): boolean => r.done || r.reps_done !== null || r.weight_done !== null
+export const setKg = (r: SetLike): number => (setLogged(r) && r.reps_done && r.weight_done ? r.reps_done * r.weight_done : 0)
+/** Series hechas y kilos movidos (repeticiones × kilos) de una lista de series. */
+export function setsTotals(sets: SetLike[]): { sets: number; kg: number } {
+  return { sets: sets.filter(setLogged).length, kg: sets.reduce((a, r) => a + setKg(r), 0) }
+}

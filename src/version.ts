@@ -1,11 +1,28 @@
 // Al publicar una actualización: sube APP_VERSION y añade una entrada ARRIBA en CHANGELOG.
 // El aviso de novedades sale una sola vez por dispositivo y versión.
-export const APP_VERSION = '1.14'
+export const APP_VERSION = '1.16'
 
 export type Note = { text: string; for?: 'trainer' | 'client' }
 export type Release = { version: string; date: string; notes: Note[] }
 
 export const CHANGELOG: Release[] = [
+  {
+    version: '1.16',
+    date: '16 dic 2026',
+    notes: [
+      { text: 'Progreso más sencillo: una sola pantalla con la semana o el mes, con sesiones hechas, series y kilos movidos, la lista de sesiones y el reparto por músculo.', for: 'trainer' },
+      { text: 'Ahora ves los kilos y repeticiones de cada serie aunque el cliente olvidara marcar el ✓. Al terminar la sesión, lo que ha escrito cuenta como hecho.', for: 'trainer' }
+    ]
+  },
+  {
+    version: '1.15',
+    date: '16 dic 2026',
+    notes: [
+      { text: 'Nueva «Biblioteca con fotos»: más de 450 ejercicios en español, con fotos de cómo se hacen. Añádelos a tu lista con un toque.', for: 'trainer' },
+      { text: 'En tus ejercicios, «Ver cómo se hace» enseña las fotos y busca el vídeo en YouTube.', for: 'trainer' },
+      { text: 'Dentro de cada ejercicio del entrenamiento hay un botón «Ver cómo se hace» con fotos y vídeos.', for: 'client' }
+    ]
+  },
   {
     version: '1.14',
     date: '15 dic 2026',

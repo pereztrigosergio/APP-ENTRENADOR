@@ -4,6 +4,7 @@ import { showToast } from '../components/toast'
 import { deleteSetLog, loadLast, loadSetLogs, myCatalog, saveSetLogs, upsertLog, type CatalogEx } from '../lib/api'
 import { cacheGet, cacheSet, clearDraft, enqueue, getPending, readDraft, syncSession, writeDraft, type Pending } from '../lib/offline'
 import ExerciseChooser from '../components/ExerciseChooser'
+import HowTo from '../components/HowTo'
 import {
   buildSetRows, describeLast, FEELINGS, groupLabel, fromUi, toUi, todayIso,
   type LastMap, type ProgSession, type SessionLog, type UiRow
@@ -25,6 +26,7 @@ export default function SessionScreen({ session, log: initialLog, onBack }: { se
   const [last, setLast] = useState<LastMap>({})
   const [catalog, setCatalog] = useState<CatalogEx[]>(() => cacheGet<CatalogEx[]>('catalog') ?? [])
   const [chooser, setChooser] = useState<string | null>(null)
+  const [how, setHow] = useState<string | null>(null)
   const deleted = useRef<string[]>([])
   const [openIds, setOpenIds] = useState<string[]>([])
   const [msg, setMsg] = useState<{ kind: 'error' | 'info'; text: string } | null>(null)
@@ -88,7 +90,7 @@ export default function SessionScreen({ session, log: initialLog, onBack }: { se
   async function commit(finished: boolean): Promise<'synced' | 'queued'> {
     if (!log || !rows) return 'synced'
     const p: Pending = {
-      sessionId: session.id, scheduled_date: log.scheduled_date, rows: rows.map(fromUi), deleted: deleted.current,
+      sessionId: session.id, scheduled_date: log.scheduled_date, rows: rows.map(fromUi).map(r => (finished && !r.done && (r.reps_done !== null || r.weight_done !== null) ? { ...r, done: true } : r)), deleted: deleted.current,
       done: finished, feeling, feeling_note: feelingNote.trim() || null, completed_at: finished ? new Date().toISOString() : null
     }
     try {
@@ -178,6 +180,7 @@ export default function SessionScreen({ session, log: initialLog, onBack }: { se
   return (
     <div className="sv">
       <div className="sv-inner">
+        {how && <HowTo name={how} onClose={() => setHow(null)} />}
         {chooser && <ExerciseChooser list={catalog} current={rows?.find(r => r.item_id === chooser)?.exercise_id ?? ''}
           onPick={id => { chooseExercise(chooser, id); setChooser(null) }} onCancel={() => setChooser(null)} />}
         {!online && <p className="offlinebar" role="status">Sin conexión · tus series se guardan en el móvil y se envían solos cuando vuelva la señal.</p>}
@@ -242,6 +245,7 @@ export default function SessionScreen({ session, log: initialLog, onBack }: { se
                         ))}
                       </div>
                     )}
+                    <button type="button" className="swapbtn" onClick={() => setHow(name)}>Ver cómo se hace</button>
                     {catalog.length > 0 && <button type="button" className="swapbtn" onClick={() => setChooser(item.id)}>¿Has hecho otro ejercicio? Elígelo de la lista</button>}
                     {item.note && <div className="nota"><b>Nota de tu entrenador · </b>{item.note}</div>}
                   </div>

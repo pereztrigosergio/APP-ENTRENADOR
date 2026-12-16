@@ -3,6 +3,8 @@ import { addExercises, createExercise, deleteExercise, listExercises, updateExer
 import { fold, groupLabel, MUSCLE_GROUPS, type Exercise } from '../lib/helpers'
 import { planSync } from '../data/library'
 import ConfirmDialog, { type Ask } from '../components/ConfirmDialog'
+import HowTo from '../components/HowTo'
+import LibraryBrowser from '../components/LibraryBrowser'
 
 const ORDER = [...Object.keys(MUSCLE_GROUPS), 'sin_grupo']
 
@@ -46,6 +48,8 @@ export default function ExercisesScreen() {
   const [creating, setCreating] = useState(false)
   const [msg, setMsg] = useState<{ kind: 'error' | 'info'; text: string } | null>(null)
   const [ask, setAsk] = useState<Ask | null>(null)
+  const [browser, setBrowser] = useState(false)
+  const [how, setHow] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     try { setList(await listExercises()) } catch (e) { setMsg({ kind: 'error', text: (e as Error).message }) }
@@ -108,6 +112,7 @@ export default function ExercisesScreen() {
       <div className="actions wrap" style={{ marginTop: 12 }}>
         <button className="btn btn-main" onClick={() => setCreating(c => !c)}>{creating ? 'Cerrar' : '+ Ejercicio nuevo'}</button>
         <button className="btn" onClick={askLibrary}>Biblioteca básica</button>
+        <button className="btn" onClick={() => setBrowser(true)}>Biblioteca con fotos</button>
       </div>
 
       {creating && (
@@ -142,6 +147,7 @@ export default function ExercisesScreen() {
                   {editing === x.id && (
                     <div className="exitem-edit">
                       <GroupPicker primary={x.muscle_group} secondary={x.secondary_groups} onChange={(p, s) => change(x, p, s)} />
+                      <button className="small" onClick={() => setHow(x.name)}>Ver cómo se hace</button>{' '}
                       <button className="small danger" onClick={() => setAsk({
                         title: '¿Borrar ejercicio?',
                         text: 'Se borrará «' + x.name + '» de tu biblioteca.',
@@ -157,6 +163,9 @@ export default function ExercisesScreen() {
           )
         })}
       </div>
+      {browser && <LibraryBrowser have={new Set((list ?? []).map(x => fold(x.name)))} onClose={() => setBrowser(false)}
+        onAdd={async rows => { await addExercises(rows); await load() }} />}
+      {how && <HowTo name={how} onClose={() => setHow(null)} />}
       {ask && <ConfirmDialog ask={ask} onConfirm={confirm} onCancel={() => setAsk(null)} />}
     </>
   )

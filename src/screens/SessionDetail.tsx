@@ -3,7 +3,7 @@ import { clientSessionSets } from '../lib/api'
 import { useBackNav } from '../lib/useBackNav'
 import TopBar from '../components/TopBar'
 import Loading from '../components/Loading'
-import { diffLabels, FEELINGS, formatDay, formatKg, sessionDay, type DetailSet, type SessionRow } from '../lib/helpers'
+import { diffLabels, FEELINGS, formatDay, formatKg, sessionDay, setLogged, setsTotals, type DetailSet, type SessionRow } from '../lib/helpers'
 
 const Chevron = ({ up }: { up: boolean }) => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={up ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'} /></svg>
@@ -46,8 +46,8 @@ export default function SessionDetail({ row, client, onBack }: { row: SessionRow
 
       {sets && sets.length > 0 && (
         <div className="stats3">
-          <div className="stat"><small>Series</small><b>{sets.filter(x => x.done).length}/{sets.length}</b></div>
-          <div className="stat"><small>Volumen</small><b>{formatKg(sets.reduce((a, x) => a + (x.done && x.reps_done && x.weight_done ? x.reps_done * x.weight_done : 0), 0))} kg</b></div>
+          <div className="stat"><small>Series</small><b>{sets.filter(setLogged).length}/{sets.length}</b></div>
+          <div className="stat"><small>Volumen</small><b>{formatKg(setsTotals(sets).kg)} kg</b></div>
           <div className="stat"><small>Marcas</small><b>{new Set(sets.filter(x => x.is_pr).map(x => x.item_id)).size}</b></div>
         </div>
       )}
@@ -55,7 +55,7 @@ export default function SessionDetail({ row, client, onBack }: { row: SessionRow
         const rows = sets!.filter(s => s.item_id === id)
         const head = rows[0]
         const isOpen = open.includes(id)
-        const done = rows.filter(r => r.done).length
+        const done = rows.filter(setLogged).length
         const pr = rows.filter(r => r.is_pr && r.weight_done !== null).reduce((a, r) => Math.max(a, r.weight_done ?? 0), 0)
         return (
           <section className="ex" style={{ margin: '0 -20px' }} key={id}>
@@ -77,9 +77,10 @@ export default function SessionDetail({ row, client, onBack }: { row: SessionRow
                   <div className="dset" key={r.set_number}>
                     <span className="setn">{r.set_number}</span>
                     <span className="last">{r.prescribed_reps === null ? 'Extra' : r.prescribed_reps + (r.prescribed_weight !== null ? ' × ' + formatKg(r.prescribed_weight) + ' kg' : '')}</span>
-                    {r.done ? (
+                    {setLogged(r) ? (
                       <span className="doneval">
                         {r.reps_done ?? '–'}{r.weight_done !== null ? ' × ' + formatKg(r.weight_done) + ' kg' : ' reps'}{' '}
+                        {!r.done && <small className="muted">(sin marcar ✓)</small>}{' '}
                         {diffLabels(r).map(d => <small key={d.text} className={'diff-' + d.kind}>{d.text} </small>)}
                       </span>
                     ) : <span className="last">No hecha</span>}

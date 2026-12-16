@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { toCsv } from './csv'
-import { normalizePublicId, friendlyError, ageFromBirthDate, parseReps, describeItem, firstNumber, buildSetRows, toUi, fromUi, pickLast, describeLast, diffLabels, monthGrid, weekRange, sessionDay, dateKey, groupLabel, formatSets, fold, groupByWeek, sessionStatusLabel, currentWeekIndex, weekSummary, adherence, volumeDelta, avgFeeling, periodStart, seriesFor, stepValue, deltaText, MEASURES, initialPrescription, plannedVolume, shiftWeek, weekEnd, monthWeeks, weekLabel, bucketByMonthWeek, weekPace, type HistPoint, type HistoryRow, type SessionRow } from './helpers'
+import { normalizePublicId, friendlyError, ageFromBirthDate, parseReps, describeItem, firstNumber, buildSetRows, toUi, fromUi, pickLast, describeLast, diffLabels, monthGrid, weekRange, sessionDay, dateKey, groupLabel, formatSets, fold, groupByWeek, sessionStatusLabel, currentWeekIndex, weekSummary, adherence, volumeDelta, avgFeeling, periodStart, seriesFor, stepValue, deltaText, MEASURES, initialPrescription, plannedVolume, shiftWeek, weekEnd, monthWeeks, weekLabel, bucketByMonthWeek, weekPace, setsTotals, type HistPoint, type HistoryRow, type SessionRow } from './helpers'
 
 describe('normalizePublicId', () => {
   it('acepta con o sin # y en minúsculas', () => {
@@ -300,5 +300,16 @@ describe('weekPace', () => {
     expect(weekPace(3, 0, 1)).toBe('ok')
     expect(weekPace(3, 1, 3)).toBe('ok')
     expect(weekPace(3, 0, 3)).toBe('late')
+  })
+})
+
+describe('setsTotals', () => {
+  it('cuenta las series marcadas y las que tienen kilos aunque falte el ✓', () => {
+    const t = setsTotals([
+      { done: true, reps_done: 10, weight_done: 20 },
+      { done: false, reps_done: 8, weight_done: 20 },
+      { done: false, reps_done: null, weight_done: null }
+    ])
+    expect(t).toEqual({ sets: 2, kg: 360 })
   })
 })
