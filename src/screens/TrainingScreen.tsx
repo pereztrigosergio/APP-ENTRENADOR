@@ -52,7 +52,8 @@ export default function TrainingScreen() {
     window.addEventListener('online', sendNow)
     document.addEventListener('visibilitychange', onVis)
     void sendNow()
-    return () => { window.removeEventListener('entrenos:pending', upd); window.removeEventListener('online', sendNow); document.removeEventListener('visibilitychange', onVis) }
+    const t = setInterval(() => { if (navigator.onLine && pendingList().length > 0) void sendNow() }, 30000)
+    return () => { clearInterval(t); window.removeEventListener('entrenos:pending', upd); window.removeEventListener('online', sendNow); document.removeEventListener('visibilitychange', onVis) }
   }, [sendNow])
 
   async function setDate(s: WS, date: string) {
@@ -114,7 +115,7 @@ export default function TrainingScreen() {
         ) : date ? (
           <button className={'btn' + (date <= today ? ' btn-main' : '')} onClick={() => setOpen(s)}>Entrenar</button>
         ) : (
-          <span className="datepick"><span className="btn">Elegir día</span>{dateInput}</span>
+          <button className="btn" onClick={() => setOpen(s)}>Entrenar</button>
         )}
       </div>
     )

@@ -73,13 +73,13 @@ export default function SessionScreen({ session, log: initialLog, onBack }: { se
   async function start() {
     setBusy(true); setMsg(null)
     try {
-      const l = log ?? await upsertLog(session.id, { scheduled_date: todayIso() })
+      const l = !log || log.scheduled_date !== todayIso() ? await upsertLog(session.id, { scheduled_date: todayIso() }) : log
       setLog(l)
       await saveSetLogs(l.id, buildSetRows(session.items))
       setRows(toRows(await loadSetLogs(l.id)))
     } catch {
       // sin conexión: se entrena igualmente y se envía después
-      setLog(l0 => l0 ?? { id: 'local-' + session.id, session_id: session.id, scheduled_date: todayIso(), status: 'planned', feeling: null, feeling_note: null })
+      setLog(l0 => l0 ? { ...l0, scheduled_date: todayIso() } : { id: 'local-' + session.id, session_id: session.id, scheduled_date: todayIso(), status: 'planned', feeling: null, feeling_note: null })
       setRows(buildSetRows(session.items).map(r => toUi(r) as Row))
     } finally { setBusy(false) }
   }

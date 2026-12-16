@@ -5,11 +5,12 @@ import ResetPasswordScreen from './screens/ResetPasswordScreen'
 import { Toaster } from './components/toast'
 
 export default function App() {
-  const { session, loading, recovery, clearRecovery } = useSession()
+  const { session, offlineUserId, loading, recovery, clearRecovery } = useSession()
+  const userId = session?.user.id ?? offlineUserId
   if (loading) return null
   return (
     <>
-      {session && recovery ? <ResetPasswordScreen onDone={clearRecovery} /> : session ? <Home userId={session.user.id} /> : <AuthScreen />}
+      {session && recovery ? <ResetPasswordScreen onDone={clearRecovery} /> : userId ? <Home userId={userId} /> : <AuthScreen />}
       <Toaster />
     </>
   )

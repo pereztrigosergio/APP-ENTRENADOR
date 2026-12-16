@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase, type Profile } from '../lib/supabase'
+import { cacheGet, cacheSet } from '../lib/offline'
 import type { ClientRow } from '../lib/helpers'
 import ProfileScreen from './ProfileScreen'
 import ClientsScreen from './ClientsScreen'
@@ -36,11 +37,16 @@ export default function Home({ userId }: { userId: string }) {
   const closeNews = () => { try { localStorage.setItem('entrenos.version', APP_VERSION) } catch { /* sin almacenamiento */ } setNews(false) }
 
   useEffect(() => {
+    const fromCache = () => {
+      const c = cacheGet<Profile>('profile')
+      if (c && c.id === userId) setProfile(c)
+      else setError('No se pudo cargar tu perfil. Comprueba tu conexión.')
+    }
     supabase.from('profiles').select('id, role, public_id, name').eq('id', userId).single()
       .then(({ data, error: err }) => {
-        if (err || !data) setError('No se pudo cargar tu perfil. Comprueba tu conexión.')
-        else setProfile(data as Profile)
-      })
+        if (err || !data) fromCache()
+        else { cacheSet('profile', data); setProfile(data as Profile) }
+      }, fromCache)
   }, [userId])
 
   if (error) {

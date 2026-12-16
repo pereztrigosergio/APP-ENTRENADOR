@@ -1,11 +1,20 @@
 // Al publicar una actualización: sube APP_VERSION y añade una entrada ARRIBA en CHANGELOG.
 // El aviso de novedades sale una sola vez por dispositivo y versión.
-export const APP_VERSION = '1.13'
+export const APP_VERSION = '1.14'
 
 export type Note = { text: string; for?: 'trainer' | 'client' }
 export type Release = { version: string; date: string; notes: Note[] }
 
 export const CHANGELOG: Release[] = [
+  {
+    version: '1.14',
+    date: '15 dic 2026',
+    notes: [
+      { text: 'La app ya abre y funciona sin conexión: puedes entrenar, terminar la sesión y se envía sola cuando vuelva la señal.', for: 'client' },
+      { text: 'Puedes hacer varias sesiones el mismo día. Al entrenar una sesión, queda registrada con el día de hoy aunque la tuvieras apuntada para otro día.', for: 'client' },
+      { text: 'Todas las sesiones tienen el botón «Entrenar», sin tener que elegir día antes.', for: 'client' }
+    ]
+  },
   {
     version: '1.13',
     date: '15 dic 2026',
