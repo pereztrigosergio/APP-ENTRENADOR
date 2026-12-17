@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react'
 import { clientVolume } from '../lib/api'
 import { cachedSets } from '../lib/sessionSets'
 import {
-  dateKey, formatDay, formatKg, formatSets, monthRange, sessionDay, sessionStatusLabel, setsTotals, weekRange,
+  dateKey, formatDay, formatKg, formatSets, changedPairs, monthRange, sessionDay, sessionStatusLabel, setsTotals, weekRange,
   type SessionRow, type VolumeRow
 } from '../lib/helpers'
 import { VolumeBars } from './VolumePanel'
 
-type Tot = { sets: number; kg: number }
+type Tot = { sets: number; kg: number; changed: string[] }
 
 const Arrow = ({ left }: { left: boolean }) => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={left ? 'M15 6l-6 6 6 6' : 'M9 6l6 6-6 6'} /></svg>
@@ -43,7 +43,8 @@ export default function PeriodSummary({ clientId, sessions, onOpen }: { clientId
     setTotals(null); setVol(null); setError(null)
     Promise.all(inPeriod.map(async s => {
       const id = s.log_id as string
-      return [id, setsTotals(await cachedSets(id))] as const
+      const sets = await cachedSets(id)
+      return [id, { ...setsTotals(sets), changed: changedPairs(sets) }] as const
     })).then(r => { if (alive) setTotals(Object.fromEntries(r)) }).catch(e => { if (alive) setError((e as Error).message) })
     clientVolume(clientId, from, to).then(r => { if (alive) setVol(r) }).catch(e => { if (alive) setError((e as Error).message) })
     return () => { alive = false }
@@ -85,7 +86,7 @@ export default function PeriodSummary({ clientId, sessions, onOpen }: { clientId
               <button className="srow-title" onClick={() => onOpen(s)}>{s.title}</button>
               <div className="srow-meta">
                 {day ? formatDay(day) + ' · ' : ''}{sessionStatusLabel(s)}
-                {t ? ' · ' + t.sets + ' series · ' + formatKg(t.kg) + ' kg' : ''}
+                {t ? ' · ' + t.sets + ' series · ' + formatKg(t.kg) + ' kg' : ''}{t && t.changed.length > 0 ? ' · Cambiado: ' + t.changed.join('; ') : ''}
               </div>
             </div>
             <button className="btn" onClick={() => onOpen(s)}>Ver series</button>

@@ -233,6 +233,7 @@ export default function SessionScreen({ session, log: initialLog, onBack }: { se
             <small>{rows!.filter(x => x.done).length}/{rows!.length} series</small>
           </div>
         )}
+        {isDone && started && !finishing && <p className="msg info" style={{ margin: 16 }}>Sesión terminada. Puedes corregir repeticiones y kilos; se guarda al volver.</p>}
         {msg && <p className={'msg ' + msg.kind} style={{ margin: 16 }} role={msg.kind === 'error' ? 'alert' : undefined}>{msg.text}</p>}
 
         {rows !== null && !started && (
@@ -286,6 +287,11 @@ export default function SessionScreen({ session, log: initialLog, onBack }: { se
                     )}
                     <button type="button" className="swapbtn" onClick={() => setHow(name)}>Ver cómo se hace</button>
                     {catalog.length > 0 && <button type="button" className="swapbtn" onClick={() => setChooser(item.id)}>¿Has hecho otro ejercicio? Elígelo de la lista</button>}
+                    {chosen !== item.exercise_id && (
+                      <div className="nota"><b>Cambiado · </b>Programado: {item.exercise_name}. Has hecho: {name}.{' '}
+                        <button type="button" className="link" style={{ margin: 0 }} onClick={() => chooseExercise(item.id, item.exercise_id)}>Volver al programado</button>
+                      </div>
+                    )}
                     {ssl && <div className="nota"><b>Superserie {ssl[0]} · </b>haz {ssl} y los demás ejercicios {ssl[0]} seguidos, alternando, sin descanso entre ellos; descansa al acabar el grupo.</div>}
                     {meta.method !== '' && <div className="nota"><b>{METHOD_NAME[meta.method]} · </b>{METHOD_HELP[meta.method]}</div>}
                     {meta.text && <div className="nota"><b>Nota de tu entrenador · </b>{meta.text}</div>}

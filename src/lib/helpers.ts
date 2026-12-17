@@ -570,9 +570,29 @@ export function formatDoneSets(sets: { reps_done: number | null; weight_done: nu
 }
 
 /** «10 × 20 kg», «30 s · +5 kg» o «12 reps», según el ejercicio. */
-export function formatSetDone(r: { reps_done: number | null; weight_done: number | null; prescribed_reps: string | null }): string {
+export function formatSetDone(r: { reps_done: number | null; weight_done: number | null; prescribed_reps: string | null; prescribed_weight?: number | null }): string {
   const timed = repsKind(r.prescribed_reps ?? '') !== 'reps'
   const reps = r.reps_done ?? '–'
   if (timed) return reps + ' s' + (r.weight_done !== null ? ' · +' + formatKg(r.weight_done) + ' kg' : '')
+  if (r.weight_done === null && r.prescribed_weight != null) return reps + ' reps · sin kilos anotados (pauta: ' + formatKg(r.prescribed_weight) + ' kg)'
   return reps + (r.weight_done !== null ? ' × ' + formatKg(r.weight_done) + ' kg' : ' reps')
+}
+
+/** Cuántos ejercicios de la sesión se han hecho distintos a los programados. */
+export function changedItemsCount(sets: { item_id: string; exercise_name: string; prescribed_exercise: string }[]): number {
+  const f = (t: string) => t.trim().toLowerCase()
+  return new Set(sets.filter(x => f(x.exercise_name) !== f(x.prescribed_exercise)).map(x => x.item_id)).size
+}
+
+/** «Remo con barra → Remo en polea» por cada ejercicio cambiado de la sesión. */
+export function changedPairs(sets: { item_id: string; exercise_name: string; prescribed_exercise: string }[]): string[] {
+  const f = (t: string) => t.trim().toLowerCase()
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const x of sets) {
+    if (f(x.exercise_name) === f(x.prescribed_exercise) || seen.has(x.item_id)) continue
+    seen.add(x.item_id)
+    out.push(x.prescribed_exercise + ' → ' + x.exercise_name)
+  }
+  return out
 }

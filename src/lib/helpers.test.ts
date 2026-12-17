@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { toCsv } from './csv'
-import { normalizePublicId, friendlyError, ageFromBirthDate, parseReps, describeItem, firstNumber, buildSetRows, toUi, fromUi, pickLast, describeLast, diffLabels, monthGrid, weekRange, sessionDay, dateKey, groupLabel, formatSets, fold, groupByWeek, sessionStatusLabel, currentWeekIndex, weekSummary, adherence, volumeDelta, avgFeeling, periodStart, seriesFor, stepValue, deltaText, MEASURES, initialPrescription, plannedVolume, shiftWeek, weekEnd, monthWeeks, weekLabel, bucketByMonthWeek, weekPace, setsTotals, formatDoneSets, type HistPoint, type HistoryRow, type SessionRow } from './helpers'
+import { normalizePublicId, friendlyError, ageFromBirthDate, parseReps, describeItem, firstNumber, buildSetRows, toUi, fromUi, pickLast, describeLast, diffLabels, monthGrid, weekRange, sessionDay, dateKey, groupLabel, formatSets, fold, groupByWeek, sessionStatusLabel, currentWeekIndex, weekSummary, adherence, volumeDelta, avgFeeling, periodStart, seriesFor, stepValue, deltaText, MEASURES, initialPrescription, plannedVolume, shiftWeek, weekEnd, monthWeeks, weekLabel, bucketByMonthWeek, weekPace, setsTotals, formatDoneSets, formatSetDone, changedItemsCount, changedPairs, type HistPoint, type HistoryRow, type SessionRow } from './helpers'
 
 describe('normalizePublicId', () => {
   it('acepta con o sin # y en minúsculas', () => {
@@ -318,5 +318,29 @@ describe('formatDoneSets', () => {
   it('mismo peso o pesos distintos', () => {
     expect(formatDoneSets([{ reps_done: 10, weight_done: 20 }, { reps_done: 10, weight_done: 20 }, { reps_done: 8, weight_done: 20 }])).toBe('20 kg × 10, 10, 8')
     expect(formatDoneSets([{ reps_done: 10, weight_done: 20 }, { reps_done: 8, weight_done: 22.5 }])).toBe('10×20 · 8×22,5 kg')
+  })
+})
+
+describe('formatSetDone', () => {
+  it('sin kilos anotados enseña la pauta', () => {
+    expect(formatSetDone({ reps_done: 10, weight_done: null, prescribed_reps: '10', prescribed_weight: 20 })).toBe('10 reps · sin kilos anotados (pauta: 20 kg)')
+    expect(formatSetDone({ reps_done: 10, weight_done: 20, prescribed_reps: '10', prescribed_weight: 20 })).toBe('10 × 20 kg')
+  })
+})
+
+describe('changedItemsCount', () => {
+  it('cuenta los ejercicios cambiados una sola vez', () => {
+    expect(changedItemsCount([
+      { item_id: 'a', exercise_name: 'Press de banca', prescribed_exercise: 'Press de banca' },
+      { item_id: 'b', exercise_name: 'Remo en polea', prescribed_exercise: 'Remo con barra' },
+      { item_id: 'b', exercise_name: 'Remo en polea', prescribed_exercise: 'Remo con barra' }
+    ])).toBe(1)
+  })
+})
+
+describe('changedPairs', () => {
+  it('escribe original → hecho', () => {
+    expect(changedPairs([{ item_id: 'b', exercise_name: 'Remo en polea', prescribed_exercise: 'Remo con barra' }, { item_id: 'b', exercise_name: 'Remo en polea', prescribed_exercise: 'Remo con barra' }]))
+      .toEqual(['Remo con barra → Remo en polea'])
   })
 })

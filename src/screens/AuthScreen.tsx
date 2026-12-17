@@ -1,3 +1,4 @@
+import { APP_VERSION } from '../version'
 import { useState } from 'react'
 import { supabase, type Role } from '../lib/supabase'
 import { validateRegistration } from '../auth/validate'
@@ -95,6 +96,7 @@ export default function AuthScreen() {
         {mode === 'login' && <button type="button" className="link" style={{ margin: 0 }} onClick={() => { setMode('forgot'); setError(null); setInfo(null) }}>¿Has olvidado tu contraseña?</button>}
         {mode === 'forgot' && <button type="button" className="link" style={{ margin: 0 }} onClick={() => { setMode('login'); setError(null); setInfo(null) }}>← Volver</button>}
       </form>
+      <p className="muted small-text" style={{ textAlign: 'center', marginTop: 16 }}>Versión {APP_VERSION}</p>
     </main>
   )
 }

@@ -8,3 +8,6 @@ export async function cachedSets(logId: string): Promise<DetailSet[]> {
   if (!s) { s = await clientSessionSets(logId); cache.set(logId, s) }
   return s
 }
+
+/** Olvida las series guardadas de una sesión (tras corregirlas). */
+export const clearSets = (logId: string) => { cache.delete(logId) }

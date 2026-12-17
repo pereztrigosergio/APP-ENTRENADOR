@@ -1,11 +1,44 @@
 // Al publicar una actualización: sube APP_VERSION y añade una entrada ARRIBA en CHANGELOG.
 // El aviso de novedades sale una sola vez por dispositivo y versión.
-export const APP_VERSION = '1.19'
+export const APP_VERSION = '1.23'
 
 export type Note = { text: string; for?: 'trainer' | 'client' }
 export type Release = { version: string; date: string; notes: Note[] }
 
 export const CHANGELOG: Release[] = [
+  {
+    version: '1.23',
+    date: '17 dic 2026',
+    notes: [
+      { text: 'Los ejercicios cambiados se ven de un vistazo: el original tachado y el que hizo el cliente al lado, y en la lista de sesiones aparece «Cambiado: original → hecho».', for: 'trainer' }
+    ]
+  },
+  {
+    version: '1.22',
+    date: '17 dic 2026',
+    notes: [
+      { text: 'Si el cliente cambia un ejercicio, lo ves marcado como «CAMBIADO» con el ejercicio programado, y en la lista de sesiones aparece cuántos ha cambiado.', for: 'trainer' },
+      { text: 'Al editar una sesión puedes cambiar el ejercicio que hizo el cliente o volver al programado. El original se conserva.', for: 'trainer' },
+      { text: 'Si cambias un ejercicio, la sesión te lo recuerda y puedes volver al programado con un toque.', for: 'client' }
+    ]
+  },
+  {
+    version: '1.21',
+    date: '17 dic 2026',
+    notes: [
+      { text: 'Puedes corregir las repeticiones y los kilos de una sesión ya hecha: en el detalle de la sesión, «Editar repeticiones y kilos».', for: 'trainer' },
+      { text: 'Puedes corregir una sesión ya terminada: pulsa «Hecha · editar», cambia repeticiones o kilos y vuelve atrás para guardar.', for: 'client' },
+      { text: 'La versión de la app aparece también en la pantalla de acceso y en Perfil.', for: 'trainer' },
+      { text: 'La versión de la app aparece también en la pantalla de acceso y en Perfil.', for: 'client' }
+    ]
+  },
+  {
+    version: '1.20',
+    date: '17 dic 2026',
+    notes: [
+      { text: 'En sesiones antiguas donde el cliente marcó la serie pero no anotó kilos, ahora ves «sin kilos anotados» junto a los kilos que programaste.', for: 'trainer' }
+    ]
+  },
   {
     version: '1.19',
     date: '17 dic 2026',

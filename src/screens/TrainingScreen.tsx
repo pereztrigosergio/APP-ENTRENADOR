@@ -111,7 +111,7 @@ export default function TrainingScreen() {
           </div>
         </div>
         {isDone ? (
-          <button className="btn" onClick={() => setOpen(s)}><span className="donetxt">Hecha</span></button>
+          <button className="btn" onClick={() => setOpen(s)}><span className="donetxt">Hecha · editar</span></button>
         ) : date ? (
           <button className={'btn' + (date <= today ? ' btn-main' : '')} onClick={() => setOpen(s)}>Entrenar</button>
         ) : (

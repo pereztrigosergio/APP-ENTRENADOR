@@ -255,3 +255,9 @@ export type CatalogEx = { id: string; name: string; muscle_group: string | null 
 export const myCatalog = () => rpc<CatalogEx[]>('my_exercise_catalog')
 
 export const deleteUnusedExercises = (ids: string[]) => rpc<{ deleted: number; kept: number }[]>('delete_unused_exercises', { p_ids: ids })
+
+export type SetEdit = { item_id: string; set_number: number; reps_done: string; weight_done: string }
+export const trainerEditSets = (logId: string, sets: SetEdit[]) => rpc<null>('trainer_edit_sets', { p_log: logId, p_sets: sets })
+
+export const trainerSetExercise = (logId: string, itemId: string, exerciseId: string | null) =>
+  rpc<null>('trainer_set_exercise', { p_log: logId, p_item: itemId, p_exercise: exerciseId })

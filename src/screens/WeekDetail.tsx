@@ -73,7 +73,7 @@ export default function WeekDetail({ client, week, weeks, exercises, monthLabel,
       const out = new Map<string, DoneInfo>()
       for (const { r, sets } of loaded) {
         for (const x of [...sets].sort((a, b) => a.set_number - b.set_number)) {
-          if (!setLogged(x)) continue
+          if (!setLogged(x) || x.exercise_name.trim().toLowerCase() !== x.prescribed_exercise.trim().toLowerCase()) continue
           const key = itemEx.get(x.item_id) ?? x.exercise_id
           const cur = out.get(key)
           if (!cur) out.set(key, { week: r.week_number, sets: [{ reps_done: x.reps_done, weight_done: x.weight_done }] })
