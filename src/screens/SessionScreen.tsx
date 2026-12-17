@@ -5,8 +5,10 @@ import { deleteSetLog, loadLast, loadSetLogs, myCatalog, saveSetLogs, upsertLog,
 import { cacheGet, cacheSet, clearDraft, enqueue, getPending, readDraft, syncSession, writeDraft, type Pending } from '../lib/offline'
 import ExerciseChooser from '../components/ExerciseChooser'
 import HowTo from '../components/HowTo'
+import TimerOverlay from '../components/TimerOverlay'
+import { describePauta, METHOD_HELP, METHOD_NAME, parseNote, repsKind, restSeconds, supersetLabels, workSeconds } from '../lib/methods'
 import {
-  buildSetRows, describeLast, FEELINGS, groupLabel, fromUi, toUi, todayIso,
+  buildSetRows, describeLast, FEELINGS, firstNumber, groupLabel, fromUi, toUi, todayIso,
   type LastMap, type ProgSession, type SessionLog, type UiRow
 } from '../lib/helpers'
 
@@ -27,7 +29,9 @@ export default function SessionScreen({ session, log: initialLog, onBack }: { se
   const [catalog, setCatalog] = useState<CatalogEx[]>(() => cacheGet<CatalogEx[]>('catalog') ?? [])
   const [chooser, setChooser] = useState<string | null>(null)
   const [how, setHow] = useState<string | null>(null)
+  const [timer, setTimer] = useState<{ itemId: string; name: string; work: number; rest: number; sets: number[] } | null>(null)
   const deleted = useRef<string[]>([])
+  const warned = useRef(false)
   const [openIds, setOpenIds] = useState<string[]>([])
   const [msg, setMsg] = useState<{ kind: 'error' | 'info'; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
@@ -90,7 +94,7 @@ export default function SessionScreen({ session, log: initialLog, onBack }: { se
   async function commit(finished: boolean): Promise<'synced' | 'queued'> {
     if (!log || !rows) return 'synced'
     const p: Pending = {
-      sessionId: session.id, scheduled_date: log.scheduled_date, rows: rows.map(fromUi).map(r => (finished && !r.done && (r.reps_done !== null || r.weight_done !== null) ? { ...r, done: true } : r)), deleted: deleted.current,
+      sessionId: session.id, scheduled_date: log.scheduled_date, rows: rows.map(fromUi).map(r => (r.done ? r : { ...r, reps_done: null, weight_done: null })), deleted: deleted.current,
       done: finished, feeling, feeling_note: feelingNote.trim() || null, completed_at: finished ? new Date().toISOString() : null
     }
     try {
@@ -117,6 +121,12 @@ export default function SessionScreen({ session, log: initialLog, onBack }: { se
   async function finish() {
     if (!log || !rows) return
     if (feeling === null) return setMsg({ kind: 'error', text: 'Elige cómo te has sentido' })
+    const needsKg = (itemId: string) => { const l = parseNote(session.items.find(i => i.id === itemId)?.note ?? null).load; return l === 'kg' || l === 'bwplus' }
+    const missing = rows.filter(r => r.done && r.weightStr.trim() === '' && needsKg(r.item_id) && repsKind(r.prescribed_reps ?? '') === 'reps').length
+    if (missing > 0 && !warned.current) {
+      warned.current = true
+      return setMsg({ kind: 'info', text: 'Hay ' + missing + (missing === 1 ? ' serie hecha sin kilos' : ' series hechas sin kilos') + '. Ponlos si quieres que tu entrenador los vea; si no hace falta (peso corporal), pulsa Terminar otra vez.' })
+    }
     setBusy(true); setMsg(null)
     const r = await commit(true)
     setBusy(false)
@@ -132,7 +142,12 @@ export default function SessionScreen({ session, log: initialLog, onBack }: { se
   /** Al cambiar un valor, las series siguientes que aún no están hechas y llevaban el mismo valor lo heredan. */
   function editValue(r: Row, field: 'repsStr' | 'weightStr', value: string) {
     setRows(rows => rows && rows.map(x => {
-      if (x === r) return { ...x, [field]: value }
+      if (x === r) {
+        // escribir repeticiones o kilos marca la serie como hecha; si se borran las dos, se desmarca
+        const reps = field === 'repsStr' ? value : x.repsStr
+        const kg = field === 'weightStr' ? value : x.weightStr
+        return { ...x, [field]: value, done: reps.trim() !== '' || kg.trim() !== '' }
+      }
       if (x.item_id === r.item_id && x.set_number > r.set_number && !x.done && x[field] === r[field]) return { ...x, [field]: value }
       return x
     }))
@@ -141,12 +156,29 @@ export default function SessionScreen({ session, log: initialLog, onBack }: { se
   function useLast(r: Row) {
     const l = last[r.exercise_id]?.[r.set_number]
     if (!l || l.reps === null) return
-    setRows(rows => rows && rows.map(x => (x === r ? { ...x, repsStr: String(l.reps), weightStr: l.weight === null ? '' : String(l.weight) } : x)))
+    setRows(rows => rows && rows.map(x => (x === r ? { ...x, repsStr: String(l.reps), weightStr: l.weight === null ? '' : String(l.weight), done: true } : x)))
   }
 
   /** Marca o desmarca una serie; al terminar todas las de un ejercicio se abre el siguiente (el anterior sigue abierto). */
+  function completeSet(itemId: string, setNumber: number, secs: number) {
+    const item = session.items.find(i => i.id === itemId)
+    const load = parseNote(item?.note ?? null).load
+    setRows(rs => rs && rs.map(x => (x.item_id === itemId && x.set_number === setNumber && !x.done
+      ? { ...x, done: true, repsStr: String(secs), weightStr: x.weightStr.trim() !== '' || (load !== 'kg' && load !== 'bwplus') ? x.weightStr : x.prescribed_weight !== null ? String(x.prescribed_weight) : '' }
+      : x)))
+  }
+
   function toggleDone(r: Row) {
-    update(r, { done: !r.done })
+    if (r.done) update(r, { done: false })
+    else {
+      // al marcar una serie vacía se rellena con lo programado (o con lo de la última vez), para que siempre haya kilos
+      const l = last[r.exercise_id]?.[r.set_number]
+      const n = r.prescribed_reps ? firstNumber(r.prescribed_reps) : NaN
+      const repsStr = r.repsStr.trim() !== '' ? r.repsStr : Number.isFinite(n) ? String(n) : l && l.reps !== null ? String(l.reps) : ''
+      const load = parseNote(session.items.find(i => i.id === r.item_id)?.note ?? null).load
+      const weightStr = r.weightStr.trim() !== '' || (load !== 'kg' && load !== 'bwplus') ? r.weightStr : r.prescribed_weight !== null ? String(r.prescribed_weight) : l && l.weight !== null ? String(l.weight) : ''
+      update(r, { done: true, repsStr, weightStr })
+    }
     if (r.done || !rows) return
     const left = rows.filter(x => x.item_id === r.item_id && x !== r && !x.done).length
     if (left > 0) return
@@ -180,6 +212,8 @@ export default function SessionScreen({ session, log: initialLog, onBack }: { se
   return (
     <div className="sv">
       <div className="sv-inner">
+        {timer && <TimerOverlay title={timer.name} work={timer.work} rest={timer.rest} rounds={timer.sets.length}
+          onWorkDone={k => completeSet(timer.itemId, timer.sets[k], timer.work)} onClose={() => setTimer(null)} />}
         {how && <HowTo name={how} onClose={() => setHow(null)} />}
         {chooser && <ExerciseChooser list={catalog} current={rows?.find(r => r.item_id === chooser)?.exercise_id ?? ''}
           onPick={id => { chooseExercise(chooser, id); setChooser(null) }} onCancel={() => setChooser(null)} />}
@@ -224,12 +258,17 @@ export default function SessionScreen({ session, log: initialLog, onBack }: { se
           const group = cx?.muscle_group ? groupLabel(cx.muscle_group) : ''
           const isOpen = openIds.includes(item.id)
           const doneCount = itemRows.filter(r => r.done).length
-          const pauta = item.sets + ' × ' + item.reps + (item.weight_kg !== null ? ' · ' + item.weight_kg + ' kg' : '')
+          const pauta = describePauta(item)
+          const meta = parseNote(item.note)
+          const kind = repsKind(item.reps)
+          const timed = kind !== 'reps'
+          const ssl = supersetLabels(session.items).get(item.id)
+          const showKg = meta.load === 'kg' || meta.load === 'bwplus'
           return (
             <section className="ex" key={item.id}>
               <button className="ex-head" aria-expanded={isOpen} onClick={() => setOpenIds(ids => (ids.includes(item.id) ? ids.filter(x => x !== item.id) : [...ids, item.id]))}>
                 <span>
-                  <span className="ex-name">{name}</span>
+                  <span className="ex-name">{ssl ? ssl + ' · ' : ''}{name}</span>
                   {group && <span className="exgroup">{group}</span>}
                   <span className="ex-meta">{isOpen ? 'Pauta ' + pauta : doneCount + '/' + itemRows.length + ' series · ' + pauta}</span>
                 </span>
@@ -247,9 +286,17 @@ export default function SessionScreen({ session, log: initialLog, onBack }: { se
                     )}
                     <button type="button" className="swapbtn" onClick={() => setHow(name)}>Ver cómo se hace</button>
                     {catalog.length > 0 && <button type="button" className="swapbtn" onClick={() => setChooser(item.id)}>¿Has hecho otro ejercicio? Elígelo de la lista</button>}
-                    {item.note && <div className="nota"><b>Nota de tu entrenador · </b>{item.note}</div>}
+                    {ssl && <div className="nota"><b>Superserie {ssl[0]} · </b>haz {ssl} y los demás ejercicios {ssl[0]} seguidos, alternando, sin descanso entre ellos; descansa al acabar el grupo.</div>}
+                    {meta.method !== '' && <div className="nota"><b>{METHOD_NAME[meta.method]} · </b>{METHOD_HELP[meta.method]}</div>}
+                    {meta.text && <div className="nota"><b>Nota de tu entrenador · </b>{meta.text}</div>}
+                    {timed && (
+                      <button type="button" className="swapbtn" disabled={itemRows.every(r => r.done)} onClick={() => {
+                        const pending = itemRows.filter(r => !r.done).map(r => r.set_number)
+                        setTimer({ itemId: item.id, name, work: workSeconds(item.reps) ?? 30, rest: restSeconds(item.reps), sets: kind === 'interval' ? pending : pending.slice(0, 1) })
+                      }}>Cronómetro ({kind === 'interval' ? 'intervalos' : 'una serie'})</button>
+                    )}
                   </div>
-                  <div className="sets-head"><span>SERIE</span><span>ÚLTIMA VEZ</span><span>REPS</span><span>KG</span><span /></div>
+                  <div className="sets-head"><span>SERIE</span><span>ÚLTIMA VEZ</span><span>{timed ? 'SEG' : 'REPS'}</span><span>{meta.load === 'bwplus' ? '+KG' : 'KG'}</span><span /></div>
                   {itemRows.map(r => (
                     <div className={'set' + (r.done ? ' done' : '')} key={r.set_number}>
                       <span className="setn">{r.set_number}</span>
@@ -258,10 +305,12 @@ export default function SessionScreen({ session, log: initialLog, onBack }: { se
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
                           </button>
                         : (last[r.exercise_id]?.[r.set_number]
-                          ? <button className="lastbtn" aria-label={'Copiar la última vez: ' + describeLast(last[r.exercise_id]?.[r.set_number])} onClick={() => useLast(r)}>{describeLast(last[r.exercise_id]?.[r.set_number])}</button>
+                          ? <button className="lastbtn" aria-label={'Copiar la última vez: ' + describeLast(last[r.exercise_id]?.[r.set_number], timed)} onClick={() => useLast(r)}>{describeLast(last[r.exercise_id]?.[r.set_number], timed)}</button>
                           : <span className="last">—</span>)}
                       <input inputMode="numeric" aria-label={'Repeticiones serie ' + r.set_number} value={r.repsStr} onChange={e => editValue(r, 'repsStr', e.target.value)} />
-                      <input inputMode="decimal" aria-label={'Kilos serie ' + r.set_number} value={r.weightStr} onChange={e => editValue(r, 'weightStr', e.target.value)} />
+                      {showKg
+                        ? <input inputMode="decimal" aria-label={'Kilos serie ' + r.set_number} value={r.weightStr} onChange={e => editValue(r, 'weightStr', e.target.value)} />
+                        : <span className="last">{meta.load === 'band' ? 'goma' : 'cuerpo'}</span>}
                       <button className="chk" aria-pressed={r.done} aria-label={'Confirmar serie ' + r.set_number} onClick={() => toggleDone(r)}><Check /></button>
                     </div>
                   ))}

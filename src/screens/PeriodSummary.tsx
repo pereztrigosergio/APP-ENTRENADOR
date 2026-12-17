@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
-import { clientSessionSets, clientVolume } from '../lib/api'
+import { clientVolume } from '../lib/api'
+import { cachedSets } from '../lib/sessionSets'
 import {
   dateKey, formatDay, formatKg, formatSets, monthRange, sessionDay, sessionStatusLabel, setsTotals, weekRange,
-  type DetailSet, type SessionRow, type VolumeRow
+  type SessionRow, type VolumeRow
 } from '../lib/helpers'
 import { VolumeBars } from './VolumePanel'
 
-const setsCache = new Map<string, DetailSet[]>()
 type Tot = { sets: number; kg: number }
 
 const Arrow = ({ left }: { left: boolean }) => (
@@ -43,9 +43,7 @@ export default function PeriodSummary({ clientId, sessions, onOpen }: { clientId
     setTotals(null); setVol(null); setError(null)
     Promise.all(inPeriod.map(async s => {
       const id = s.log_id as string
-      let sets = setsCache.get(id)
-      if (!sets) { sets = await clientSessionSets(id); setsCache.set(id, sets) }
-      return [id, setsTotals(sets)] as const
+      return [id, setsTotals(await cachedSets(id))] as const
     })).then(r => { if (alive) setTotals(Object.fromEntries(r)) }).catch(e => { if (alive) setError((e as Error).message) })
     clientVolume(clientId, from, to).then(r => { if (alive) setVol(r) }).catch(e => { if (alive) setError((e as Error).message) })
     return () => { alive = false }

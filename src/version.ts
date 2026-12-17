@@ -1,11 +1,41 @@
 // Al publicar una actualización: sube APP_VERSION y añade una entrada ARRIBA en CHANGELOG.
 // El aviso de novedades sale una sola vez por dispositivo y versión.
-export const APP_VERSION = '1.16'
+export const APP_VERSION = '1.19'
 
 export type Note = { text: string; for?: 'trainer' | 'client' }
 export type Release = { version: string; date: string; notes: Note[] }
 
 export const CHANGELOG: Release[] = [
+  {
+    version: '1.19',
+    date: '17 dic 2026',
+    notes: [
+      { text: 'Ejercicios por tiempo (plancha 30 s) y por intervalos (30 s de trabajo / 15 s de descanso, en rondas). El cliente tiene un cronómetro con sonido y vibración que marca las series solo.', for: 'trainer' },
+      { text: 'Superseries (A1, A2…), serie descendente, rest-pause y hasta el fallo, con su explicación para el cliente.', for: 'trainer' },
+      { text: 'Cada ejercicio puede ser con kilos, peso corporal, peso corporal + kilos extra o goma.', for: 'trainer' },
+      { text: 'Verás las superseries, los métodos y los ejercicios por tiempo con su cronómetro, y no te pedirá kilos en peso corporal o goma.', for: 'client' }
+    ]
+  },
+  {
+    version: '1.18',
+    date: '16 dic 2026',
+    notes: [
+      { text: 'Las sesiones se mueven de orden agarrándolas por las tres rayitas, como los ejercicios. Mientras arrastras, se pliegan todas para verlas juntas.', for: 'trainer' },
+      { text: 'Nuevo «Borrar varios» en Ejercicios: marca los que quieras, o «los que no tienen foto», y bórralos de una vez. Los que estén en uso se conservan.', for: 'trainer' },
+      { text: 'Quitado el botón «Biblioteca básica»: ahora se usa la biblioteca con fotos.', for: 'trainer' },
+      { text: 'Al marcar una serie vacía, se rellena con lo programado o con lo de la última vez, para que siempre haya kilos. Al terminar, te avisa si hay series hechas sin kilos.', for: 'client' }
+    ]
+  },
+  {
+    version: '1.17',
+    date: '16 dic 2026',
+    notes: [
+      { text: 'Al programar, bajo cada ejercicio ves la pauta de la semana anterior y lo que hizo el cliente (kilos y repeticiones).', for: 'trainer' },
+      { text: 'Las sesiones tienen un botón claro «Plegar / Desplegar» y arriba «Plegar todas / Desplegar todas». Plegadas, se ven los ejercicios que llevan.', for: 'trainer' },
+      { text: 'Nuevo botón en Ejercicios: «Añadir toda la biblioteca con fotos».', for: 'trainer' },
+      { text: 'Al escribir repeticiones o kilos en una serie, se marca sola como hecha.', for: 'client' }
+    ]
+  },
   {
     version: '1.16',
     date: '16 dic 2026',

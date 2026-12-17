@@ -1,9 +1,10 @@
-import { useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   addSession, copyWeek, createExercise, deleteItem, deleteSession, deleteWeek, duplicateSession, renameSession,
-  reorderItems, saveItem, setWeekVisible, updateExercise, updateItemFields, saveTemplate, applyTemplate, reorderSessions } from '../lib/api'
+  reorderItems, saveItem, setWeekVisible, updateExercise, updateItemFields, saveTemplate, applyTemplate, reorderSessions, clientSessions } from '../lib/api'
+import { cachedSets } from '../lib/sessionSets'
 import {
-  describeItem, formatSets, groupLabel, initialPrescription, parseReps, plannedVolume, shiftWeek, weekEnd, weekLabel, todayIso,
+  describeItem, formatDoneSets, formatKg, formatSets, groupLabel, setLogged, initialPrescription, parseReps, plannedVolume, shiftWeek, weekEnd, weekLabel, todayIso,
   type Exercise, type Item, type Session, type Week
 } from '../lib/helpers'
 import { useBackNav } from '../lib/useBackNav'
@@ -14,6 +15,7 @@ import InlineField from '../components/InlineField'
 import ExercisePicker from './ExercisePicker'
 import ItemEditor from './ItemEditor'
 import TemplatePicker from '../components/TemplatePicker'
+import { LOAD_NAME, METHOD_NAME, parseNote, repsLabel, supersetLabels } from '../lib/methods'
 import { VolumeBars } from './VolumePanel'
 
 type Props = {
@@ -44,6 +46,45 @@ export default function WeekDetail({ client, week, weeks, exercises, monthLabel,
   const [ask, setAsk] = useState<Ask | null>(null)
   const [drag, setDrag] = useState<{ sessionId: string; from: number; to: number } | null>(null)
   const rows = useRef<Record<string, HTMLDivElement | null>>({})
+  type DoneInfo = { week: number; sets: { reps_done: number | null; weight_done: number | null }[] }
+  const [doneBy, setDoneBy] = useState<Map<string, DoneInfo>>(new Map())
+
+  // Pauta de la última semana anterior en la que aparece cada ejercicio
+  const prevPlan = useMemo(() => {
+    const m = new Map<string, { week: number; sets: number; reps: string; kg: number | null }>()
+    const prev = weeks.filter(w => w.starts_on < week.starts_on).sort((a, b) => b.starts_on.localeCompare(a.starts_on))
+    for (const w of prev) for (const s of w.program_sessions) for (const i of s.program_items) {
+      if (!m.has(i.exercise_id)) m.set(i.exercise_id, { week: w.week_number, sets: i.sets, reps: i.reps, kg: i.weight_kg })
+    }
+    return m
+  }, [weeks, week.starts_on])
+
+  // Lo que hizo el cliente en las semanas anteriores (las últimas sesiones con datos)
+  useEffect(() => {
+    let alive = true
+    const itemEx = new Map<string, string>()
+    for (const w of weeks) for (const s of w.program_sessions) for (const i of s.program_items) itemEx.set(i.id, i.exercise_id)
+    clientSessions(client.id).then(async list => {
+      const prev = list
+        .filter(r => r.log_id && r.status !== 'new' && r.week_number < week.week_number)
+        .sort((a, b) => b.week_number - a.week_number || b.session_position - a.session_position)
+        .slice(0, 10)
+      const loaded = await Promise.all(prev.map(async r => ({ r, sets: await cachedSets(r.log_id as string) })))
+      const out = new Map<string, DoneInfo>()
+      for (const { r, sets } of loaded) {
+        for (const x of [...sets].sort((a, b) => a.set_number - b.set_number)) {
+          if (!setLogged(x)) continue
+          const key = itemEx.get(x.item_id) ?? x.exercise_id
+          const cur = out.get(key)
+          if (!cur) out.set(key, { week: r.week_number, sets: [{ reps_done: x.reps_done, weight_done: x.weight_done }] })
+          else if (cur.week === r.week_number) cur.sets.push({ reps_done: x.reps_done, weight_done: x.weight_done })
+        }
+      }
+      if (alive) setDoneBy(out)
+    }).catch(() => undefined)
+    return () => { alive = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [client.id, week.id])
   useBackNav(onBack)
 
   async function act<T>(fn: () => Promise<T>) {
@@ -67,14 +108,45 @@ export default function WeekDetail({ client, week, weeks, exercises, monthLabel,
   const nameOf = (id: string) => exercises.find(x => x.id === id)?.name ?? '—'
   const groupOf = (id: string) => { const g = exercises.find(x => x.id === id)?.muscle_group; return g ? groupLabel(g) : '' }
 
-  async function moveSession(n: number, d: -1 | 1) {
+  // ---- Arrastrar sesiones desde las tres rayitas (mientras arrastras, se pliegan todas para verlas juntas) ----
+  const [sdrag, setSdrag] = useState<{ from: number; to: number; saved: string[] } | null>(null)
+  function startSessionDrag(e: React.PointerEvent<HTMLButtonElement>, index: number) {
+    e.preventDefault()
+    e.currentTarget.setPointerCapture(e.pointerId)
+    setSdrag({ from: index, to: index, saved: closed })
+    setClosed(week.program_sessions.map(x => x.id))
+  }
+  function moveSessionDrag(e: React.PointerEvent<HTMLButtonElement>) {
+    if (!sdrag) return
+    let to = 0
+    week.program_sessions.forEach((x, j) => {
+      if (j === sdrag.from) return
+      const r = document.getElementById('s-' + x.id)?.getBoundingClientRect()
+      if (r && r.top + r.height / 2 < e.clientY) to++
+    })
+    if (to !== sdrag.to) setSdrag({ ...sdrag, to })
+    if (e.clientY < 90) window.scrollBy(0, -14)
+    else if (e.clientY > window.innerHeight - 90) window.scrollBy(0, 14)
+  }
+  function endSessionDrag() {
+    const d = sdrag
+    setSdrag(null)
+    if (!d) return
+    setClosed(d.saved)
+    if (d.from === d.to) return
     const ids = week.program_sessions.map(x => x.id)
-    const j = n + d
-    if (j < 0 || j >= ids.length) return
-    const moved = ids[n]
-    ;[ids[n], ids[j]] = [ids[j], ids[n]]
-    await act(() => reorderSessions(ids))
-    requestAnimationFrame(() => document.getElementById('s-' + moved)?.scrollIntoView({ block: 'center', behavior: 'smooth' }))
+    const [moved] = ids.splice(d.from, 1)
+    ids.splice(d.to, 0, moved)
+    void act(() => reorderSessions(ids)).then(() => requestAnimationFrame(() => document.getElementById('s-' + moved)?.scrollIntoView({ block: 'center', behavior: 'smooth' })))
+  }
+  function keyMoveSession(e: React.KeyboardEvent, index: number) {
+    const dir = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0
+    const j = index + dir
+    if (!dir || j < 0 || j >= week.program_sessions.length) return
+    e.preventDefault()
+    const ids = week.program_sessions.map(x => x.id)
+    ;[ids[index], ids[j]] = [ids[j], ids[index]]
+    void act(() => reorderSessions(ids))
   }
   const setsOf = (s: Session) => s.program_items.reduce((a, i) => a + i.sets, 0)
   const totalSets = week.program_sessions.reduce((a, s) => a + setsOf(s), 0)
@@ -225,7 +297,7 @@ export default function WeekDetail({ client, week, weeks, exercises, monthLabel,
       {week.program_sessions.map((s, sn) => {
         const isClosed = closed.includes(s.id)
         return (
-          <section className="pcard" key={s.id} id={'s-' + s.id}>
+          <section className={'pcard' + (sdrag && sdrag.from === sn ? ' dragging' : '') + (sdrag && sdrag.to === sn && sdrag.to < sdrag.from ? ' drop-top' : '') + (sdrag && sdrag.to === sn && sdrag.to > sdrag.from ? ' drop-bottom' : '')} key={s.id} id={'s-' + s.id}>
             <div className="pcard-head">
               <input
                 key={s.id + s.title}
@@ -237,10 +309,9 @@ export default function WeekDetail({ client, week, weeks, exercises, monthLabel,
                 }}
               />
               {week.program_sessions.length > 1 && (
-                <>
-                  <button className="iconbtn" aria-label="Subir sesión" disabled={sn === 0} onClick={() => void moveSession(sn, -1)}>▲</button>
-                  <button className="iconbtn" aria-label="Bajar sesión" disabled={sn === week.program_sessions.length - 1} onClick={() => void moveSession(sn, 1)}>▼</button>
-                </>
+                <button className="handle" aria-label={'Mover la sesión ' + s.title + '. Arrastra o usa las flechas arriba y abajo'}
+                  onPointerDown={e => startSessionDrag(e, sn)} onPointerMove={moveSessionDrag}
+                  onPointerUp={endSessionDrag} onPointerCancel={() => { if (sdrag) setClosed(sdrag.saved); setSdrag(null) }} onKeyDown={e => keyMoveSession(e, sn)}><Grip /></button>
               )}
               <button className="iconbtn" aria-label={isClosed ? 'Desplegar sesión' : 'Plegar sesión'} aria-expanded={!isClosed}
                 onClick={() => setClosed(c => (c.includes(s.id) ? c.filter(x => x !== s.id) : [...c, s.id]))}><Chevron up={!isClosed} /></button>
@@ -250,10 +321,13 @@ export default function WeekDetail({ client, week, weeks, exercises, monthLabel,
                 {setsOf(s)} series · {plannedVolume([s], exercises).map(r => groupLabel(r.muscle_group) + ' ' + formatSets(r.sets_done)).join(' · ')}
               </p>
             )}
+            {isClosed && s.program_items.length > 0 && <p className="closedlist">{s.program_items.map(i => nameOf(i.exercise_id)).join(' · ')}</p>}
             {!isClosed && (
               <>
                 {s.program_items.map((i, n) => {
-                  const hints = [i.note ? 'nota' : '', i.item_variants.length > 0 ? i.item_variants.length + (i.item_variants.length === 1 ? ' variante' : ' variantes') : ''].filter(Boolean).join(' · ')
+                  const meta = parseNote(i.note)
+                  const ssl = supersetLabels(s.program_items).get(i.id)
+                  const hints = [ssl ? 'Superserie ' + ssl : '', METHOD_NAME[meta.method], meta.load !== 'kg' ? LOAD_NAME[meta.load] : '', meta.text ? 'nota' : '', i.item_variants.length > 0 ? i.item_variants.length + (i.item_variants.length === 1 ? ' variante' : ' variantes') : ''].filter(Boolean).join(' · ')
                   const dragging = drag?.sessionId === s.id
                   const cls = 'prow2' + (dragging && drag.from === n ? ' dragging' : '') + (dragging && drag.to === n && drag.to < drag.from ? ' drop-top' : '') + (dragging && drag.to === n && drag.to > drag.from ? ' drop-bottom' : '')
                   return (
@@ -273,10 +347,16 @@ export default function WeekDetail({ client, week, weeks, exercises, monthLabel,
                             onPointerUp={() => endDrag(s)} onPointerCancel={() => setDrag(null)} onKeyDown={e => keyMove(e, s, n)}><Grip /></button>
                         )}
                       </div>
+                      {(prevPlan.get(i.exercise_id) || doneBy.get(i.exercise_id)) && (
+                        <p className="prevline">
+                          {prevPlan.get(i.exercise_id) && <span>Pauta sem. {prevPlan.get(i.exercise_id)!.week}: {prevPlan.get(i.exercise_id)!.sets}×{prevPlan.get(i.exercise_id)!.reps}{prevPlan.get(i.exercise_id)!.kg !== null ? ' · ' + formatKg(prevPlan.get(i.exercise_id)!.kg as number) + ' kg' : ''}</span>}
+                          {doneBy.get(i.exercise_id) && <span>Hecho sem. {doneBy.get(i.exercise_id)!.week}: {formatDoneSets(doneBy.get(i.exercise_id)!.sets)}</span>}
+                        </p>
+                      )}
                       <div className="ifields">
                         <InlineField label="Series" mode="numeric" value={String(i.sets)} onCommit={v => commitField(i, 'sets', v)} />
-                        <InlineField label="Reps" mode="text" value={i.reps} onCommit={v => commitField(i, 'reps', v)} />
-                        <InlineField label="Kg" mode="decimal" placeholder="—" value={i.weight_kg !== null ? String(i.weight_kg) : ''} onCommit={v => commitField(i, 'weight', v)} />
+                         <InlineField label={repsLabel(i.reps)} mode="text" value={i.reps} onCommit={v => commitField(i, 'reps', v)} />
+                        {(meta.load === 'kg' || meta.load === 'bwplus') && <InlineField label={meta.load === 'bwplus' ? 'Kg extra' : 'Kg'} mode="decimal" placeholder="—" value={i.weight_kg !== null ? String(i.weight_kg) : ''} onCommit={v => commitField(i, 'weight', v)} />}
                       </div>
                     </div>
                   )

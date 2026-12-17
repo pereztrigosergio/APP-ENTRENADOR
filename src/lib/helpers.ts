@@ -1,3 +1,4 @@
+import { describeReps, repsKind } from './methods'
 export type ClientRow = {
   link_id: string
   client_id: string
@@ -72,16 +73,18 @@ export const MUSCLE_GROUPS: Record<string, string> = {
 
 /** Repeticiones: «8» o un rango «8-10». Devuelve el texto limpio o null si no es válido. */
 export function parseReps(input: string): string | null {
-  const t = input.replace(/\s+/g, '').replace(/[–—]/g, '-')
-  if (!/^\d{1,3}(-\d{1,3})?$/.test(t)) return null
-  const [a, b] = t.split('-').map(Number)
-  if (a < 1) return null
-  if (b !== undefined && b < a) return null
-  return t
+  const t = input.toLowerCase().replace(/\s+/g, '').replace(/[–—]/g, '-').replace(/(segundos|seg|sg)/g, 's')
+  let m = t.match(/^(\d{1,3})(?:-(\d{1,3}))?$/)
+  if (m) { const a = Number(m[1]), b = m[2] === undefined ? undefined : Number(m[2]); return a >= 1 && (b === undefined || b >= a) ? t : null }
+  m = t.match(/^(\d{1,3})(?:-(\d{1,3}))?s$/)   // tiempo: 30s o 30-45s
+  if (m) { const a = Number(m[1]), b = m[2] === undefined ? undefined : Number(m[2]); return a >= 1 && (b === undefined || b >= a) ? t : null }
+  m = t.match(/^(\d{1,3})s\/(\d{1,3})s$/)     // intervalos: trabajo/descanso
+  if (m) return Number(m[1]) >= 1 ? t : null
+  return null
 }
 
 export function describeItem(i: { sets: number; reps: string; weight_kg: number | null }): string {
-  return i.sets + ' × ' + i.reps + (i.weight_kg !== null ? ' · ' + i.weight_kg + ' kg' : '')
+  return i.sets + ' × ' + describeReps(i.reps) + (i.weight_kg !== null ? ' · ' + i.weight_kg + ' kg' : '')
 }
 
 // ---------- Vista del cliente ----------
@@ -157,8 +160,9 @@ export function pickLast(rows: HistoryRow[], excludeLogId?: string): LastMap {
   return out
 }
 
-export function describeLast(l: LastSet | undefined): string {
+export function describeLast(l: LastSet | undefined, timed = false): string {
   if (!l || l.reps === null) return '—'
+  if (timed) return l.reps + ' s' + (l.weight !== null ? ' · +' + l.weight + ' kg' : '')
   return l.weight !== null ? l.reps + ' × ' + l.weight + ' kg' : l.reps + ' reps'
 }
 
@@ -547,11 +551,28 @@ export function weekPace(total: number, done: number, isoDow: number): 'none' | 
   return done < Math.floor((total * isoDow) / 7) ? 'late' : 'ok'
 }
 
-type SetLike = { done: boolean; reps_done: number | null; weight_done: number | null }
+type SetLike = { done: boolean; reps_done: number | null; weight_done: number | null; prescribed_reps?: string | null }
 /** Una serie cuenta si está marcada o si el cliente ha escrito repeticiones o kilos (aunque olvidara el ✓). */
 export const setLogged = (r: SetLike): boolean => r.done || r.reps_done !== null || r.weight_done !== null
-export const setKg = (r: SetLike): number => (setLogged(r) && r.reps_done && r.weight_done ? r.reps_done * r.weight_done : 0)
+export const setKg = (r: SetLike): number => (setLogged(r) && repsKind(r.prescribed_reps ?? '') === 'reps' && r.reps_done && r.weight_done ? r.reps_done * r.weight_done : 0)
 /** Series hechas y kilos movidos (repeticiones × kilos) de una lista de series. */
 export function setsTotals(sets: SetLike[]): { sets: number; kg: number } {
   return { sets: sets.filter(setLogged).length, kg: sets.reduce((a, r) => a + setKg(r), 0) }
+}
+
+/** «20 kg × 10, 10, 8» si todas llevan el mismo peso; si no, «10×20 · 8×22,5 kg». */
+export function formatDoneSets(sets: { reps_done: number | null; weight_done: number | null }[]): string {
+  if (sets.length === 0) return ''
+  const first = sets[0].weight_done
+  if (first !== null && sets.every(x => x.weight_done === first)) return formatKg(first) + ' kg × ' + sets.map(x => x.reps_done ?? '–').join(', ')
+  const anyKg = sets.some(x => x.weight_done !== null)
+  return sets.map(x => (x.reps_done ?? '–') + (x.weight_done !== null ? '×' + formatKg(x.weight_done) : '')).join(' · ') + (anyKg ? ' kg' : ' reps')
+}
+
+/** «10 × 20 kg», «30 s · +5 kg» o «12 reps», según el ejercicio. */
+export function formatSetDone(r: { reps_done: number | null; weight_done: number | null; prescribed_reps: string | null }): string {
+  const timed = repsKind(r.prescribed_reps ?? '') !== 'reps'
+  const reps = r.reps_done ?? '–'
+  if (timed) return reps + ' s' + (r.weight_done !== null ? ' · +' + formatKg(r.weight_done) + ' kg' : '')
+  return reps + (r.weight_done !== null ? ' × ' + formatKg(r.weight_done) + ' kg' : ' reps')
 }

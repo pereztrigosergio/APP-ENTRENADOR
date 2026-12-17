@@ -1,9 +1,10 @@
+import { parseNote } from '../lib/methods'
 import { useEffect, useState } from 'react'
 import { clientSessionSets } from '../lib/api'
 import { useBackNav } from '../lib/useBackNav'
 import TopBar from '../components/TopBar'
 import Loading from '../components/Loading'
-import { diffLabels, FEELINGS, formatDay, formatKg, sessionDay, setLogged, setsTotals, type DetailSet, type SessionRow } from '../lib/helpers'
+import { diffLabels, FEELINGS, formatDay, formatKg, sessionDay, setLogged, setsTotals, formatSetDone, type DetailSet, type SessionRow } from '../lib/helpers'
 
 const Chevron = ({ up }: { up: boolean }) => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={up ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'} /></svg>
@@ -71,7 +72,7 @@ export default function SessionDetail({ row, client, onBack }: { row: SessionRow
             </button>
             {isOpen && (
               <div className="ex-body">
-                {head.note && <div className="ex-info"><div className="nota"><b>Tu nota · </b>{head.note}</div></div>}
+                {parseNote(head.note).text && <div className="ex-info"><div className="nota"><b>Tu nota · </b>{parseNote(head.note).text}</div></div>}
                 <div className="dset dhead"><span>SERIE</span><span>PAUTA</span><span>HECHO</span></div>
                 {rows.map(r => (
                   <div className="dset" key={r.set_number}>
@@ -79,7 +80,7 @@ export default function SessionDetail({ row, client, onBack }: { row: SessionRow
                     <span className="last">{r.prescribed_reps === null ? 'Extra' : r.prescribed_reps + (r.prescribed_weight !== null ? ' × ' + formatKg(r.prescribed_weight) + ' kg' : '')}</span>
                     {setLogged(r) ? (
                       <span className="doneval">
-                        {r.reps_done ?? '–'}{r.weight_done !== null ? ' × ' + formatKg(r.weight_done) + ' kg' : ' reps'}{' '}
+                        {formatSetDone(r)}{' '}
                         {!r.done && <small className="muted">(sin marcar ✓)</small>}{' '}
                         {diffLabels(r).map(d => <small key={d.text} className={'diff-' + d.kind}>{d.text} </small>)}
                       </span>

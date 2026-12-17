@@ -253,3 +253,5 @@ export const reorderSessions = async (orderedIds: string[]): Promise<void> => {
 
 export type CatalogEx = { id: string; name: string; muscle_group: string | null }
 export const myCatalog = () => rpc<CatalogEx[]>('my_exercise_catalog')
+
+export const deleteUnusedExercises = (ids: string[]) => rpc<{ deleted: number; kept: number }[]>('delete_unused_exercises', { p_ids: ids })

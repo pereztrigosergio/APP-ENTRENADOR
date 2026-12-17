@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
-import { addExercises, createExercise, deleteExercise, listExercises, updateExercise } from '../lib/api'
+import { addExercises, createExercise, deleteExercise, deleteUnusedExercises, listExercises, updateExercise } from '../lib/api'
 import { fold, groupLabel, MUSCLE_GROUPS, type Exercise } from '../lib/helpers'
-import { planSync } from '../data/library'
 import ConfirmDialog, { type Ask } from '../components/ConfirmDialog'
 import HowTo from '../components/HowTo'
 import LibraryBrowser from '../components/LibraryBrowser'
+import { loadRefs } from '../lib/refs'
 
 const ORDER = [...Object.keys(MUSCLE_GROUPS), 'sin_grupo']
 
@@ -50,6 +50,8 @@ export default function ExercisesScreen() {
   const [ask, setAsk] = useState<Ask | null>(null)
   const [browser, setBrowser] = useState(false)
   const [how, setHow] = useState<string | null>(null)
+  const [selecting, setSelecting] = useState(false)
+  const [picked, setPicked] = useState<string[]>([])
 
   const load = useCallback(async () => {
     try { setList(await listExercises()) } catch (e) { setMsg({ kind: 'error', text: (e as Error).message }) }
@@ -75,23 +77,48 @@ export default function ExercisesScreen() {
     try { await updateExercise(x.id, { muscle_group: p, secondary_groups: s }) } catch (e) { setMsg({ kind: 'error', text: (e as Error).message }); await load() }
   }
 
-  function askLibrary() {
-    const plan = planSync(list ?? [])
-    if (plan.add.length === 0 && plan.update.length === 0) return setMsg({ kind: 'info', text: 'Tu biblioteca básica ya está al día.' })
-    const parts = [plan.add.length > 0 ? 'añadir ' + plan.add.length + ' ejercicios' : '', plan.update.length > 0 ? 'actualizar el nombre o los grupos de ' + plan.update.length : ''].filter(Boolean)
+  async function pickNoPhoto() {
+    const { byName } = await loadRefs()
+    setPicked((list ?? []).filter(x => !byName.has(fold(x.name))).map(x => x.id))
+  }
+
+  function askDeleteMany() {
+    const n = picked.length
     setAsk({
-      title: 'Biblioteca básica',
-      text: 'Se van a ' + parts.join(' y ') + '. Los ejercicios que no sean de la biblioteca no se tocan.' + (plan.update.length > 0 ? ' Los de la biblioteca recuperan sus grupos originales.' : ''),
-      confirmLabel: 'Hacerlo',
+      title: '¿Borrar ' + n + (n === 1 ? ' ejercicio?' : ' ejercicios?'),
+      text: 'Los que estén en algún programa, variante, plantilla o entrenamiento de un cliente NO se borrarán, para no perder datos. Los demás se quitan de tu lista.',
+      confirmLabel: 'Borrar', danger: true,
       run: async () => {
-        if (plan.add.length > 0) await addExercises(plan.add)
-        for (let i = 0; i < plan.update.length; i += 10) {
-          await Promise.all(plan.update.slice(i, i + 10).map(u => updateExercise(u.id, u.patch)))
+        let deleted = 0, kept = 0
+        for (let i = 0; i < picked.length; i += 100) {
+          const r = await deleteUnusedExercises(picked.slice(i, i + 100))
+          deleted += r[0]?.deleted ?? 0; kept += r[0]?.kept ?? 0
         }
-        setMsg({ kind: 'info', text: 'Biblioteca actualizada.' })
+        setPicked([]); setSelecting(false)
+        setMsg({ kind: 'info', text: deleted + (deleted === 1 ? ' ejercicio borrado' : ' ejercicios borrados') + (kept > 0 ? '. ' + kept + ' se han conservado porque están en uso.' : '.') })
       }
     })
   }
+
+  async function askAddAll() {
+    const { list: refs } = await loadRefs()
+    const have = new Set((list ?? []).map(x => fold(x.name)))
+    const missing = refs.filter(e => !have.has(fold(e.name)))
+    if (missing.length === 0) return setMsg({ kind: 'info', text: 'Ya tienes todos los ejercicios de la biblioteca con fotos.' })
+    setAsk({
+      title: '¿Añadir ' + missing.length + ' ejercicios?',
+      text: 'Se añadirán a tu lista con su grupo muscular, y tendrán fotos en «Ver cómo se hace». Los que ya tienes no se tocan.',
+      confirmLabel: 'Añadirlos',
+      run: async () => {
+        for (let i = 0; i < missing.length; i += 100) {
+          await addExercises(missing.slice(i, i + 100).map(e => ({ name: e.name, muscle_group: e.group, secondary_groups: e.secondary })))
+        }
+        await load()
+        setMsg({ kind: 'info', text: missing.length + ' ejercicios añadidos.' })
+      }
+    })
+  }
+
 
   async function confirm() {
     if (!ask) return
@@ -111,9 +138,19 @@ export default function ExercisesScreen() {
       <input className="search" type="search" placeholder="Buscar ejercicio" value={q} onChange={e => setQ(e.target.value)} aria-label="Buscar ejercicio" />
       <div className="actions wrap" style={{ marginTop: 12 }}>
         <button className="btn btn-main" onClick={() => setCreating(c => !c)}>{creating ? 'Cerrar' : '+ Ejercicio nuevo'}</button>
-        <button className="btn" onClick={askLibrary}>Biblioteca básica</button>
         <button className="btn" onClick={() => setBrowser(true)}>Biblioteca con fotos</button>
+        <button className="btn" onClick={() => void askAddAll()}>Añadir toda la biblioteca con fotos</button>
+        <button className="btn" onClick={() => { setSelecting(v => !v); setPicked([]) }}>{selecting ? 'Cancelar' : 'Borrar varios'}</button>
       </div>
+      {selecting && (
+        <div className="selbar">
+          <b>{picked.length} seleccionados</b>
+          <button className="small" onClick={() => setPicked(shown.map(x => x.id))}>Todos los que se ven</button>
+          <button className="small" onClick={() => void pickNoPhoto()}>Los que no tienen foto</button>
+          <button className="small" onClick={() => setPicked([])}>Ninguno</button>
+          <button className="small danger" disabled={picked.length === 0} onClick={askDeleteMany}>Borrar</button>
+        </div>
+      )}
 
       {creating && (
         <form onSubmit={add} className="addform" style={{ marginTop: 12 }}>
@@ -131,7 +168,7 @@ export default function ExercisesScreen() {
 
       <div style={{ marginTop: 12 }}>
         {groups.map(g => {
-          const isOpen = searching || open.includes(g.key)
+          const isOpen = searching || selecting || open.includes(g.key)
           return (
             <section className="grp" key={g.key}>
               <button className="grp-head" aria-expanded={isOpen} onClick={() => toggle(g.key)}>
@@ -140,11 +177,18 @@ export default function ExercisesScreen() {
               </button>
               {isOpen && g.items.map(x => (
                 <div className="exitem" key={x.id}>
+                  {selecting ? (
+                    <label className="exitem-main pick">
+                      <input type="checkbox" checked={picked.includes(x.id)} onChange={() => setPicked(p => (p.includes(x.id) ? p.filter(i => i !== x.id) : [...p, x.id]))} />
+                      <span>{x.name}</span>
+                    </label>
+                  ) : (
                   <button className="exitem-main" aria-expanded={editing === x.id} onClick={() => setEditing(editing === x.id ? null : x.id)}>
                     <span>{x.name}</span>
                     {x.secondary_groups.length > 0 && <small className="muted">también: {x.secondary_groups.map(groupLabel).join(', ')}</small>}
                   </button>
-                  {editing === x.id && (
+                  )}
+                  {!selecting && editing === x.id && (
                     <div className="exitem-edit">
                       <GroupPicker primary={x.muscle_group} secondary={x.secondary_groups} onChange={(p, s) => change(x, p, s)} />
                       <button className="small" onClick={() => setHow(x.name)}>Ver cómo se hace</button>{' '}

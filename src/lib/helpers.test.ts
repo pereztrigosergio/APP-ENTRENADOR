@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { toCsv } from './csv'
-import { normalizePublicId, friendlyError, ageFromBirthDate, parseReps, describeItem, firstNumber, buildSetRows, toUi, fromUi, pickLast, describeLast, diffLabels, monthGrid, weekRange, sessionDay, dateKey, groupLabel, formatSets, fold, groupByWeek, sessionStatusLabel, currentWeekIndex, weekSummary, adherence, volumeDelta, avgFeeling, periodStart, seriesFor, stepValue, deltaText, MEASURES, initialPrescription, plannedVolume, shiftWeek, weekEnd, monthWeeks, weekLabel, bucketByMonthWeek, weekPace, setsTotals, type HistPoint, type HistoryRow, type SessionRow } from './helpers'
+import { normalizePublicId, friendlyError, ageFromBirthDate, parseReps, describeItem, firstNumber, buildSetRows, toUi, fromUi, pickLast, describeLast, diffLabels, monthGrid, weekRange, sessionDay, dateKey, groupLabel, formatSets, fold, groupByWeek, sessionStatusLabel, currentWeekIndex, weekSummary, adherence, volumeDelta, avgFeeling, periodStart, seriesFor, stepValue, deltaText, MEASURES, initialPrescription, plannedVolume, shiftWeek, weekEnd, monthWeeks, weekLabel, bucketByMonthWeek, weekPace, setsTotals, formatDoneSets, type HistPoint, type HistoryRow, type SessionRow } from './helpers'
 
 describe('normalizePublicId', () => {
   it('acepta con o sin # y en minúsculas', () => {
@@ -311,5 +311,12 @@ describe('setsTotals', () => {
       { done: false, reps_done: null, weight_done: null }
     ])
     expect(t).toEqual({ sets: 2, kg: 360 })
+  })
+})
+
+describe('formatDoneSets', () => {
+  it('mismo peso o pesos distintos', () => {
+    expect(formatDoneSets([{ reps_done: 10, weight_done: 20 }, { reps_done: 10, weight_done: 20 }, { reps_done: 8, weight_done: 20 }])).toBe('20 kg × 10, 10, 8')
+    expect(formatDoneSets([{ reps_done: 10, weight_done: 20 }, { reps_done: 8, weight_done: 22.5 }])).toBe('10×20 · 8×22,5 kg')
   })
 })
