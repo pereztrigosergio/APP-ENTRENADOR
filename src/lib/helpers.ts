@@ -163,7 +163,7 @@ export function pickLast(rows: HistoryRow[], excludeLogId?: string): LastMap {
 export function describeLast(l: LastSet | undefined, timed = false): string {
   if (!l || l.reps === null) return '—'
   if (timed) return l.reps + ' s' + (l.weight !== null ? ' · +' + l.weight + ' kg' : '')
-  return l.weight !== null ? l.reps + ' × ' + l.weight + ' kg' : l.reps + ' reps'
+  return l.weight !== null ? l.reps + 'x' + l.weight + 'kg' : l.reps + ' reps'
 }
 
 /** Una fila por serie, rellenada con lo que programó el entrenador (los kilos quedan vacíos si no programó ninguno). */
@@ -219,7 +219,9 @@ export function friendlyError(message: string): string {
   for (const key of Object.keys(ERRORS)) if (message.includes(key)) return ERRORS[key]
   if (message.includes('foreign key')) return 'Ese ejercicio está en uso en algún programa. Quítalo de los programas antes de borrarlo'
   if (message.includes('duplicate key')) return 'Eso ya existe'
-  return 'Algo salió mal. Comprueba tu conexión e inténtalo de nuevo.'
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'Sin conexión. Inténtalo de nuevo cuando vuelva la señal.'
+  if (/failed to fetch|networkerror|load failed|timeout/i.test(message)) return 'No se puede contactar con el servidor. Inténtalo en unos minutos.'
+  return 'Algo salió mal (' + message.slice(0, 140) + '). Si sigue pasando, avísalo.'
 }
 
 export function ageFromBirthDate(birth: string, today: Date): number {
@@ -562,11 +564,7 @@ export function setsTotals(sets: SetLike[]): { sets: number; kg: number } {
 
 /** «20 kg × 10, 10, 8» si todas llevan el mismo peso; si no, «10×20 · 8×22,5 kg». */
 export function formatDoneSets(sets: { reps_done: number | null; weight_done: number | null }[]): string {
-  if (sets.length === 0) return ''
-  const first = sets[0].weight_done
-  if (first !== null && sets.every(x => x.weight_done === first)) return formatKg(first) + ' kg × ' + sets.map(x => x.reps_done ?? '–').join(', ')
-  const anyKg = sets.some(x => x.weight_done !== null)
-  return sets.map(x => (x.reps_done ?? '–') + (x.weight_done !== null ? '×' + formatKg(x.weight_done) : '')).join(' · ') + (anyKg ? ' kg' : ' reps')
+  return sets.map(x => (x.reps_done ?? '–') + (x.weight_done !== null ? 'x' + formatKg(x.weight_done) + 'kg' : '')).join(' · ')
 }
 
 /** «10 × 20 kg», «30 s · +5 kg» o «12 reps», según el ejercicio. */

@@ -349,7 +349,7 @@ export default function WeekDetail({ client, week, weeks, exercises, monthLabel,
                       </div>
                       {(prevPlan.get(i.exercise_id) || doneBy.get(i.exercise_id)) && (
                         <p className="prevline">
-                          {prevPlan.get(i.exercise_id) && <span>Pauta sem. {prevPlan.get(i.exercise_id)!.week}: {prevPlan.get(i.exercise_id)!.sets}×{prevPlan.get(i.exercise_id)!.reps}{prevPlan.get(i.exercise_id)!.kg !== null ? ' · ' + formatKg(prevPlan.get(i.exercise_id)!.kg as number) + ' kg' : ''}</span>}
+                          {prevPlan.get(i.exercise_id) && <span>Pauta sem. {prevPlan.get(i.exercise_id)!.week}: {prevPlan.get(i.exercise_id)!.sets} series · {prevPlan.get(i.exercise_id)!.reps}{prevPlan.get(i.exercise_id)!.kg !== null ? 'x' + formatKg(prevPlan.get(i.exercise_id)!.kg as number) + 'kg' : ''}</span>}
                           {doneBy.get(i.exercise_id) && <span>Hecho sem. {doneBy.get(i.exercise_id)!.week}: {formatDoneSets(doneBy.get(i.exercise_id)!.sets)}</span>}
                         </p>
                       )}

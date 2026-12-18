@@ -261,3 +261,5 @@ export const trainerEditSets = (logId: string, sets: SetEdit[]) => rpc<null>('tr
 
 export const trainerSetExercise = (logId: string, itemId: string, exerciseId: string | null) =>
   rpc<null>('trainer_set_exercise', { p_log: logId, p_item: itemId, p_exercise: exerciseId })
+
+export const trainerSetSessionDate = (logId: string, date: string) => rpc<null>('trainer_set_session_date', { p_log: logId, p_date: date })

@@ -37,14 +37,14 @@ export default function Home({ userId }: { userId: string }) {
   const closeNews = () => { try { localStorage.setItem('entrenos.version', APP_VERSION) } catch { /* sin almacenamiento */ } setNews(false) }
 
   useEffect(() => {
-    const fromCache = () => {
+    const fromCache = (detail?: string) => {
       const c = cacheGet<Profile>('profile')
       if (c && c.id === userId) setProfile(c)
-      else setError('No se pudo cargar tu perfil. Comprueba tu conexión.')
+      else setError('No se pudo cargar tu perfil' + (detail ? ' (' + detail.slice(0, 120) + ')' : '') + '. Cierra la app y ábrela otra vez.')
     }
     supabase.from('profiles').select('id, role, public_id, name').eq('id', userId).single()
       .then(({ data, error: err }) => {
-        if (err || !data) fromCache()
+        if (err || !data) fromCache(err?.message)
         else { cacheSet('profile', data); setProfile(data as Profile) }
       }, fromCache)
   }, [userId])

@@ -20,6 +20,7 @@ export type Pending = {
   rows: (SetRow & { id?: string })[]
   deleted: string[]
   done: boolean
+  wasDone?: boolean
   feeling: number | null
   feeling_note: string | null
   completed_at: string | null
@@ -35,14 +36,14 @@ export const enqueue = (p: Pending) => write([...read().filter(x => x.sessionId 
 
 export const pendingAsLog = (p: Pending): SessionLog => ({
   id: 'local-' + p.sessionId, session_id: p.sessionId, scheduled_date: p.scheduled_date,
-  status: p.done ? 'done' : 'planned', feeling: p.feeling, feeling_note: p.feeling_note
+  status: p.done || p.wasDone ? 'done' : 'planned', feeling: p.feeling, feeling_note: p.feeling_note
 })
 
 /** Envía un entrenamiento al servidor. Es repetible: se puede reintentar sin duplicar nada. */
 export async function syncSession(p: Pending): Promise<SessionLog> {
   const patch: LogPatch = {}
   if (p.scheduled_date) patch.scheduled_date = p.scheduled_date
-  if (p.done) Object.assign(patch, { status: 'done', feeling: p.feeling, feeling_note: p.feeling_note, completed_at: p.completed_at })
+  if (p.done) Object.assign(patch, { status: 'done', feeling: p.feeling, feeling_note: p.feeling_note }, p.completed_at ? { completed_at: p.completed_at } : {})
   const l = await upsertLog(p.sessionId, patch)
   for (const id of p.deleted) await deleteSetLog(id)
   if (p.rows.length > 0) await saveSetLogs(l.id, p.rows)

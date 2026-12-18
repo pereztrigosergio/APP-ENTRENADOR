@@ -24,15 +24,16 @@ export default function ProgressScreen({ client, onDeep }: { client: { id: strin
   const [detail, setDetail] = useState<SessionRow | null>(null)
   const [error, setError] = useState<string | null>(null)
 
+  const [reloadKey, setReloadKey] = useState(0)
   useEffect(() => {
     clientSessions(client.id)
       .then(setSessions)
       .catch(e => setError((e as Error).message))
-  }, [client.id])
+  }, [client.id, reloadKey])
 
   useEffect(() => { onDeep?.(!!detail); return () => onDeep?.(false) }, [!!detail]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (detail) return <SessionDetail row={detail} client={client} onBack={() => setDetail(null)} />
+  if (detail) return <SessionDetail row={detail} client={client} onBack={() => setDetail(null)} onChanged={() => { setDetail(null); setReloadKey(k => k + 1) }} />
   if (error) return <p className="msg error" role="alert">{error}</p>
   if (!sessions) return <Loading />
 

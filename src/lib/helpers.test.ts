@@ -19,7 +19,7 @@ describe('friendlyError', () => {
     expect(friendlyError('P0001: cliente_no_existe')).toBe('No hay ningún cliente con ese ID')
   })
   it('da un mensaje genérico para errores desconocidos', () => {
-    expect(friendlyError('boom')).toBe('Algo salió mal. Comprueba tu conexión e inténtalo de nuevo.')
+    expect(friendlyError('boom')).toBe('Algo salió mal (boom). Si sigue pasando, avísalo.')
   })
 })
 
@@ -105,7 +105,7 @@ describe('última vez', () => {
     expect(buildSetRows([{ ...item, weight_kg: null }])[0].weight_done).toBeNull()
   })
   it('describeLast', () => {
-    expect(describeLast({ reps: 8, weight: 60 })).toBe('8 × 60 kg')
+    expect(describeLast({ reps: 8, weight: 60 })).toBe('8x60kg')
     expect(describeLast(undefined)).toBe('—')
   })
 })
@@ -316,8 +316,8 @@ describe('setsTotals', () => {
 
 describe('formatDoneSets', () => {
   it('mismo peso o pesos distintos', () => {
-    expect(formatDoneSets([{ reps_done: 10, weight_done: 20 }, { reps_done: 10, weight_done: 20 }, { reps_done: 8, weight_done: 20 }])).toBe('20 kg × 10, 10, 8')
-    expect(formatDoneSets([{ reps_done: 10, weight_done: 20 }, { reps_done: 8, weight_done: 22.5 }])).toBe('10×20 · 8×22,5 kg')
+    expect(formatDoneSets([{ reps_done: 10, weight_done: 20 }, { reps_done: 10, weight_done: 20 }, { reps_done: 8, weight_done: 20 }])).toBe('10x20kg · 10x20kg · 8x20kg')
+    expect(formatDoneSets([{ reps_done: 10, weight_done: 20 }, { reps_done: 8, weight_done: 22.5 }])).toBe('10x20kg · 8x22,5kg')
   })
 })
 

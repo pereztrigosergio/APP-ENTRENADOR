@@ -1,6 +1,6 @@
 import { parseNote, repsKind } from '../lib/methods'
 import { useEffect, useState } from 'react'
-import { clientSessionSets, listExercises, trainerEditSets, trainerSetExercise, type CatalogEx, type SetEdit } from '../lib/api'
+import { clientSessionSets, listExercises, trainerEditSets, trainerSetExercise, trainerSetSessionDate, type CatalogEx, type SetEdit } from '../lib/api'
 import ExerciseChooser from '../components/ExerciseChooser'
 import { clearSets } from '../lib/sessionSets'
 import { useBackNav } from '../lib/useBackNav'
@@ -12,7 +12,8 @@ const Chevron = ({ up }: { up: boolean }) => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={up ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'} /></svg>
 )
 
-export default function SessionDetail({ row, client, onBack }: { row: SessionRow; client: { name: string }; onBack: () => void }) {
+export default function SessionDetail({ row, client, onBack, onChanged }: { row: SessionRow; client: { name: string }; onBack: () => void; onChanged?: () => void }) {
+  const [dateDraft, setDateDraft] = useState<string | null>(null)
   const [sets, setSets] = useState<DetailSet[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [open, setOpen] = useState<string[]>([])
@@ -46,6 +47,12 @@ export default function SessionDetail({ row, client, onBack }: { row: SessionRow
       clearSets(row.log_id as string)
       setSets(await clientSessionSets(row.log_id as string))
     } catch (e) { setError((e as Error).message) }
+  }
+
+  async function saveDate() {
+    if (!dateDraft) return
+    setError(null)
+    try { await trainerSetSessionDate(row.log_id as string, dateDraft); onChanged?.() } catch (e) { setError((e as Error).message) }
   }
 
   function startEdit() {
@@ -98,6 +105,13 @@ export default function SessionDetail({ row, client, onBack }: { row: SessionRow
       {row.status !== 'done' && <p className="hint">Esta sesión aún no está terminada.</p>}
       {sets === null && !error && <Loading />}
       {sets && sets.length === 0 && <p className="hint">El cliente todavía no ha empezado esta sesión.</p>}
+
+      <div className="actions" style={{ alignItems: 'center', margin: '8px 0' }}>
+        <label className="small-text">Fecha de la sesión{' '}
+          <input type="date" value={dateDraft ?? sessionDay(row) ?? ''} onChange={e => setDateDraft(e.target.value)} />
+        </label>
+        {dateDraft && dateDraft !== sessionDay(row) && <button className="btn btn-main" onClick={() => void saveDate()}>Guardar fecha</button>}
+      </div>
 
       {sets && sets.length > 0 && (editing
         ? <div className="actions" style={{ margin: '8px 0' }}>

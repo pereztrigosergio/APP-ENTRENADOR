@@ -79,13 +79,19 @@ export default function SessionScreen({ session, log: initialLog, onBack }: { se
   async function start() {
     setBusy(true); setMsg(null)
     try {
-      const l = !log || log.scheduled_date !== todayIso() ? await upsertLog(session.id, { scheduled_date: todayIso() }) : log
+      // si la sesión ya tiene series guardadas, se enseñan tal cual: no se toca ni la fecha ni los datos
+      if (log && !log.id.startsWith('local-')) {
+        const existing = await loadSetLogs(log.id)
+        if (existing.length > 0) { setRows(toRows(existing)); return }
+      }
+      const redate = !log || (log.status !== 'done' && log.scheduled_date !== todayIso())
+      const l = redate ? await upsertLog(session.id, { scheduled_date: todayIso() }) : log as SessionLog
       setLog(l)
       await saveSetLogs(l.id, buildSetRows(session.items))
       setRows(toRows(await loadSetLogs(l.id)))
     } catch {
       // sin conexión: se entrena igualmente y se envía después
-      setLog(l0 => l0 ? { ...l0, scheduled_date: todayIso() } : { id: 'local-' + session.id, session_id: session.id, scheduled_date: todayIso(), status: 'planned', feeling: null, feeling_note: null })
+      setLog(l0 => l0 ? (l0.status === 'done' ? l0 : { ...l0, scheduled_date: todayIso() }) : { id: 'local-' + session.id, session_id: session.id, scheduled_date: todayIso(), status: 'planned', feeling: null, feeling_note: null })
       setRows(buildSetRows(session.items).map(r => toUi(r) as Row))
     } finally { setBusy(false) }
   }
@@ -95,7 +101,8 @@ export default function SessionScreen({ session, log: initialLog, onBack }: { se
     if (!log || !rows) return 'synced'
     const p: Pending = {
       sessionId: session.id, scheduled_date: log.scheduled_date, rows: rows.map(fromUi).map(r => (r.done ? r : { ...r, reps_done: null, weight_done: null })), deleted: deleted.current,
-      done: finished, feeling, feeling_note: feelingNote.trim() || null, completed_at: finished ? new Date().toISOString() : null
+      done: finished, wasDone: log.status === 'done', feeling, feeling_note: feelingNote.trim() || null,
+      completed_at: finished && log.status !== 'done' ? new Date().toISOString() : null
     }
     try {
       const l = await syncSession(p)

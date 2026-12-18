@@ -1,11 +1,21 @@
 // Al publicar una actualización: sube APP_VERSION y añade una entrada ARRIBA en CHANGELOG.
 // El aviso de novedades sale una sola vez por dispositivo y versión.
-export const APP_VERSION = '1.23'
+export const APP_VERSION = '1.24'
 
 export type Note = { text: string; for?: 'trainer' | 'client' }
 export type Release = { version: string; date: string; notes: Note[] }
 
 export const CHANGELOG: Release[] = [
+  {
+    version: '1.24',
+    date: '18 dic 2026',
+    notes: [
+      { text: 'Si algo falla, ya no se queda la pantalla en blanco: sale qué ha pasado y un botón «Actualizar la app». También puedes deslizar hacia abajo para actualizar.', for: 'client' },
+      { text: 'Quitada la pantalla de «clientes que han entrenado hoy».', for: 'trainer' },
+      { text: 'Puedes cambiar la fecha de una sesión. Editar una sesión ya hecha no cambia su fecha ni cuenta como entrenamiento de hoy.', for: 'trainer' },
+      { text: 'Los errores muestran el motivo real, no «comprueba tu conexión». Lo de la semana anterior se ve como 12x50kg.', for: 'trainer' }
+    ]
+  },
   {
     version: '1.23',
     date: '17 dic 2026',

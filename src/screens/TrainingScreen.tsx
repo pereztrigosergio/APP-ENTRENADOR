@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import { myLogs, myProgram, upsertLog } from '../lib/api'
+import { friendlyError } from '../lib/helpers'
 import { cacheGet, cacheSet, flushPending, pendingAsLog, pendingList } from '../lib/offline'
 import { showToast } from '../components/toast'
+import { refreshApp } from '../lib/refresh'
+import { usePullToRefresh } from '../lib/usePullToRefresh'
+import { APP_VERSION } from '../version'
 import { bucketByMonthWeek, formatDay, todayIso, weekEnd, weekLabel, type ProgSession, type ProgWeek, type SessionLog } from '../lib/helpers'
 import SessionScreen from './SessionScreen'
 import ClientLinks from './ClientLinks'
@@ -35,10 +39,11 @@ export default function TrainingScreen() {
       apply(w, l); setOffline(false); setError(null)
     } catch (e) {
       const w = cacheGet<ProgWeek[]>('program')
-      if (w) { apply(w, cacheGet<SessionLog[]>('logs') ?? []); setOffline(true) } else setError((e as Error).message)
+      if (w && w.length > 0) { apply(w, cacheGet<SessionLog[]>('logs') ?? []); setOffline(true) } else setError(friendlyError((e as Error).message))
     }
   }, [])
   useEffect(() => { void load() }, [load])
+  usePullToRefresh(() => { void refreshApp() }, open === null)
 
   const sendNow = useCallback(async () => {
     const n = await flushPending()
@@ -124,8 +129,10 @@ export default function TrainingScreen() {
   return (
     <>
       <h1 className="brand">Entrenos</h1>
+      <p className="muted small-text" style={{ marginTop: 0 }}>Versión {APP_VERSION} · desliza hacia abajo para actualizar</p>
       <ClientLinks onlyPending />
       {error && <p className="msg error" role="alert">{error}</p>}
+      {(error || (sessions && sessions.length === 0)) && <button className="btn btn-main" onClick={() => void refreshApp()}>Actualizar</button>}
       {sessions === null && !error && <Loading />}
       {offline && <p className="offlinebar" role="status">Sin conexión · te mostramos tu último programa guardado.</p>}
       {pendN > 0 && (
