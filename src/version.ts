@@ -1,11 +1,28 @@
 // Al publicar una actualización: sube APP_VERSION y añade una entrada ARRIBA en CHANGELOG.
 // El aviso de novedades sale una sola vez por dispositivo y versión.
-export const APP_VERSION = '1.24'
+export const APP_VERSION = '1.26'
 
 export type Note = { text: string; for?: 'trainer' | 'client' }
 export type Release = { version: string; date: string; notes: Note[] }
 
 export const CHANGELOG: Release[] = [
+  {
+    version: '1.26',
+    date: '18 dic 2026',
+    notes: [
+      { text: 'El cliente recibe todas las semanas que le has mostrado, sin filtros de fechas. Arriba de su pantalla de entrenos se ve cuántas semanas y sesiones le han llegado.', for: 'client' },
+      { text: 'Las sesiones son semanales y se pueden hacer cualquier día: ya no se habla de «hoy toca».', for: 'client' }
+    ]
+  },
+  {
+    version: '1.25',
+    date: '18 dic 2026',
+    notes: [
+      { text: 'Ahora ves siempre todas tus sesiones pendientes en una lista, estén en el mes que estén, y las sesiones se ordenan por la semana en que están programadas.', for: 'client' },
+      { text: 'Si un ejercicio tiene algún dato raro, ya no deja la pantalla en blanco: solo ese ejercicio avisa y el resto funciona.', for: 'client' },
+      { text: 'La app se actualiza sola cuando hay una versión nueva.', for: 'client' }
+    ]
+  },
   {
     version: '1.24',
     date: '18 dic 2026',

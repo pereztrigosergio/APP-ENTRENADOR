@@ -5,6 +5,7 @@ import { deleteSetLog, loadLast, loadSetLogs, myCatalog, saveSetLogs, upsertLog,
 import { cacheGet, cacheSet, clearDraft, enqueue, getPending, readDraft, syncSession, writeDraft, type Pending } from '../lib/offline'
 import ExerciseChooser from '../components/ExerciseChooser'
 import HowTo from '../components/HowTo'
+import ItemBoundary from '../components/ItemBoundary'
 import TimerOverlay from '../components/TimerOverlay'
 import { describePauta, METHOD_HELP, METHOD_NAME, parseNote, repsKind, restSeconds, supersetLabels, workSeconds } from '../lib/methods'
 import {
@@ -273,7 +274,8 @@ export default function SessionScreen({ session, log: initialLog, onBack }: { se
           const ssl = supersetLabels(session.items).get(item.id)
           const showKg = meta.load === 'kg' || meta.load === 'bwplus'
           return (
-            <section className="ex" key={item.id}>
+            <ItemBoundary key={item.id} name={name}>
+            <section className="ex">
               <button className="ex-head" aria-expanded={isOpen} onClick={() => setOpenIds(ids => (ids.includes(item.id) ? ids.filter(x => x !== item.id) : [...ids, item.id]))}>
                 <span>
                   <span className="ex-name">{ssl ? ssl + ' · ' : ''}{name}</span>
@@ -332,6 +334,7 @@ export default function SessionScreen({ session, log: initialLog, onBack }: { se
                 </div>
               )}
             </section>
+            </ItemBoundary>
           )
         })}
 

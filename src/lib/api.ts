@@ -131,7 +131,10 @@ export const setWeekVisible = (id: string, visible: boolean) =>
 // ---------- Cliente: programa y entrenos ----------
 const LOG_COLS = 'id, session_id, scheduled_date, status, feeling, feeling_note'
 
-export const myProgram = () => rpc<ProgWeek[]>('my_program')
+// Primero la versión sin filtros; si aún no está instalada en la base de datos, la de siempre
+export const myProgram = async (): Promise<ProgWeek[]> => {
+  try { return await rpc<ProgWeek[]>('my_program_all') } catch { return rpc<ProgWeek[]>('my_program') }
+}
 export const myLogs = () => ok<SessionLog[]>(supabase.from('session_logs').select(LOG_COLS))
 
 export type LogPatch = { scheduled_date?: string | null; status?: 'planned' | 'done'; feeling?: number | null; feeling_note?: string | null; completed_at?: string | null }

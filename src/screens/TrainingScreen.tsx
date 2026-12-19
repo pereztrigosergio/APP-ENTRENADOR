@@ -4,6 +4,7 @@ import { friendlyError } from '../lib/helpers'
 import { cacheGet, cacheSet, flushPending, pendingAsLog, pendingList } from '../lib/offline'
 import { showToast } from '../components/toast'
 import { refreshApp } from '../lib/refresh'
+import { normalizeProgram } from '../lib/program'
 import { usePullToRefresh } from '../lib/usePullToRefresh'
 import { APP_VERSION } from '../version'
 import { bucketByMonthWeek, formatDay, todayIso, weekEnd, weekLabel, type ProgSession, type ProgWeek, type SessionLog } from '../lib/helpers'
@@ -29,7 +30,8 @@ export default function TrainingScreen() {
   const [error, setError] = useState<string | null>(null)
 
   const load = useCallback(async () => {
-    const apply = (w: ProgWeek[], l: SessionLog[]) => {
+    const apply = (w0: ProgWeek[], l: SessionLog[]) => {
+      const w = normalizeProgram(w0)
       setSessions(w.flatMap(x => x.sessions.map(sess => ({ ...sess, starts_on: x.starts_on }))))
       setLogs(l)
     }
@@ -81,18 +83,19 @@ export default function TrainingScreen() {
   const items: Item[] = (sessions ?? []).map(s => ({ s, log: logs.find(l => l.session_id === s.id) }))
   const y = month.getFullYear()
   const m = month.getMonth()
-  const weeks = bucketByMonthWeek(items, x => x.log?.scheduled_date ?? x.s.starts_on, y, m).filter(w => w.items.length > 0)
+  const weeks = bucketByMonthWeek(items, x => x.s.starts_on, y, m).filter(w => w.items.length > 0)
   const inMonth = weeks.flatMap(w => w.items)
   const doneN = inMonth.filter(x => x.log?.status === 'done').length
   const label = month.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }).replace(/^./, c => c.toUpperCase())
 
+  const pendingAll = items.filter(x => x.log?.status !== 'done').sort((a, b) => a.s.starts_on.localeCompare(b.s.starts_on) || a.s.position - b.s.position)
   const thisWeek = items.filter(x => today >= x.s.starts_on && today <= weekEnd(x.s.starts_on))
   const todayList = items.filter(x => x.log?.scheduled_date === today && x.log?.status !== 'done')
   const pendingWeek = thisWeek.filter(x => x.log?.status !== 'done')
   const focus = todayList[0] ?? pendingWeek[0]
   const todayCard = !sessions ? null : focus ? (
     <div className="today-card">
-      <small>{todayList.length > 0 ? 'HOY TOCA' : 'PRÓXIMA SESIÓN DE ESTA SEMANA'}</small>
+      <small>{todayList.length > 0 ? 'SESIÓN EN CURSO' : 'PRÓXIMA SESIÓN DE ESTA SEMANA'}</small>
       <b>{focus.s.title}</b>
       <span>{focus.s.items.length} ejercicio{focus.s.items.length === 1 ? '' : 's'}{todayList.length > 1 ? ' · hoy tienes ' + todayList.length + ' sesiones' : ''}</span>
       <button className="btn btn-main" style={{ height: 52 }} onClick={() => setOpen(focus.s)}>{focus.log?.status === 'planned' && focus.log.id ? 'Continuar' : 'Entrenar'}</button>
@@ -129,7 +132,7 @@ export default function TrainingScreen() {
   return (
     <>
       <h1 className="brand">Entrenos</h1>
-      <p className="muted small-text" style={{ marginTop: 0 }}>Versión {APP_VERSION} · desliza hacia abajo para actualizar</p>
+      <p className="muted small-text" style={{ marginTop: 0 }}>Versión {APP_VERSION} · {sessions ? new Set(sessions.map(x => x.starts_on)).size + ' semanas, ' + sessions.length + ' sesiones recibidas' : 'cargando…'} · desliza hacia abajo para actualizar</p>
       <ClientLinks onlyPending />
       {error && <p className="msg error" role="alert">{error}</p>}
       {(error || (sessions && sessions.length === 0)) && <button className="btn btn-main" onClick={() => void refreshApp()}>Actualizar</button>}
@@ -142,6 +145,12 @@ export default function TrainingScreen() {
         </p>
       )}
       {todayCard}
+      {pendingAll.length > 0 && (
+        <>
+          <p className="sec-title">TODAS TUS SESIONES PENDIENTES ({pendingAll.length})</p>
+          {pendingAll.slice(0, 30).map(it => row(it))}
+        </>
+      )}
       {sessions && sessions.length === 0 && <p className="hint">Tu entrenador aún no te ha publicado ninguna semana.</p>}
 
       {sessions && sessions.length > 0 && (
