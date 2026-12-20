@@ -95,7 +95,7 @@ export default function ItemEditor({ item, exercises, context, onSave, onRemove,
   }
 
   return (
-    <div className="sv" role="dialog" aria-label="Editar ejercicio">
+    <div className="sv" role="dialog" aria-label="Editar ejercicio" onClick={e => { if (e.target === e.currentTarget && !busy) { if (dirty) void save(); else onCancel() } }}>
       <div className="sv-inner">
         <div className="sv-top">
           <button className="textbtn muted-btn" onClick={close}>Cancelar</button>

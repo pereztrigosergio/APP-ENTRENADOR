@@ -62,7 +62,7 @@ export default function ExercisePicker({ title, exercises, exclude = [], initial
           return (
             <button className="pickrow" key={x.id} aria-pressed={on} onClick={() => toggle(x.id)}>
               <span className="withthumb">
-                <ExThumb name={x.name} />
+                <ExThumb name={x.name} zoom />
                 <span>
                 <b>{x.name}</b>
                 <small>{x.muscle_group ? groupLabel(x.muscle_group) : 'Sin grupo'}{x.secondary_groups.length > 0 && ' · también: ' + x.secondary_groups.map(groupLabel).join(', ')}</small>

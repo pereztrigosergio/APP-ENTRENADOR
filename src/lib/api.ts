@@ -1,5 +1,5 @@
 import { supabase } from './supabase'
-import { friendlyError, type ClientRow, type Details, type RequestRow } from './helpers'
+import { friendlyError, sessionSig, weekSig, type ClientRow, type Details, type RequestRow } from './helpers'
 
 async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
   const { data, error } = await supabase.rpc(fn, args)
@@ -29,7 +29,7 @@ export async function saveDetails(d: Details): Promise<void> {
 }
 
 // ---------- Ejercicios y programación (entrenador) ----------
-import type { Exercise, Item, Week, ProgWeek, SessionLog, SetRow, HistoryRow, SessionRow, DetailSet, VolumeRow, ProgressRow, HistPoint, ExerciseSummary, WeekPoint, LastMap, Measure, ExportRow } from './helpers'
+import type { Exercise, Item, Session, Week, ProgWeek, SessionLog, SetRow, HistoryRow, SessionRow, DetailSet, VolumeRow, ProgressRow, HistPoint, ExerciseSummary, WeekPoint, LastMap, Measure, ExportRow } from './helpers'
 
 type Res<T> = { data: T | null; error: { message: string } | null }
 
@@ -62,14 +62,16 @@ export const updateExercise = (id: string, patch: { name?: string; muscle_group?
 
 export const deleteExercise = (id: string) => done(supabase.from('exercises').delete().eq('id', id))
 
-const WEEK_SEL = (extra: string) =>
-  'id, week_number, starts_on, visible, program_sessions(id, position, title, ' + extra + 'program_items(id, position, exercise_id, sets, reps, weight_kg, note, item_variants(id, exercise_id)))'
+const WEEK_SEL = (wk: string, extra: string) =>
+  'id, week_number, starts_on, visible, ' + wk + 'program_sessions(id, position, title, ' + extra + 'program_items(id, position, exercise_id, sets, reps, weight_kg, note, item_variants(id, exercise_id)))'
 
 export async function loadWeeks(clientId: string): Promise<Week[]> {
-  const q = (extra: string) => ok<Week[]>(supabase.from('program_weeks').select(WEEK_SEL(extra)).eq('client_id', clientId).order('week_number') as never)
+  const q = (wk: string, extra: string) => ok<Week[]>(supabase.from('program_weeks').select(WEEK_SEL(wk, extra)).eq('client_id', clientId).order('week_number') as never)
   let data: Week[]
-  // Con la marca de «duplicada»; si aún no está la columna en la base de datos, sin ella
-  try { data = await q('duplicated_from, dup_title, ') } catch { data = await q('') }
+  // Con las marcas de copia/duplicada; si aún no están las columnas en la base de datos, se prueba con menos
+  try { data = await q('copied_from, copy_label, copy_sig, ', 'duplicated_from, dup_title, dup_sig, ') } catch {
+    try { data = await q('', 'duplicated_from, dup_title, ') } catch { data = await q('', '') }
+  }
   return data.map(w => ({
     ...w,
     program_sessions: [...w.program_sessions]
@@ -86,13 +88,30 @@ export async function createWeek(clientId: string, weekNumber: number, startsOn:
 }
 
 /** Repite una semana en las próximas N; devuelve cuántas se crearon. */
-export const copyWeek = (weekId: string, times: number) => rpc<number>('copy_week', { p_week: weekId, p_times: times })
+const copyWeek = (weekId: string, times: number) => rpc<number>('copy_week', { p_week: weekId, p_times: times })
+
+/** Repite la semana y deja marcadas las nuevas como copia de esta (con su contenido inicial, para saber si luego se modifican). */
+export async function copyWeekMarked(clientId: string, source: Week, label: string, times: number): Promise<number> {
+  const before = new Set((await loadWeeks(clientId)).map(w => w.id))
+  const n = await copyWeek(source.id, times)
+  try {
+    const created = (await loadWeeks(clientId)).filter(w => !before.has(w.id))
+    for (const w of created) await done(supabase.from('program_weeks').update({ copied_from: source.id, copy_label: label, copy_sig: weekSig(w) }).eq('id', w.id))
+  } catch { /* sin marca */ }
+  return n
+}
 export async function duplicateSession(sessionId: string, title: string): Promise<void> {
   const newId = await rpc<string>('duplicate_session', { p_session: sessionId })
-  // Marca de «duplicada de…»; si aún no existe la columna, la duplicación sigue valiendo
-  if (typeof newId === 'string') { try { await done(supabase.from('program_sessions').update({ duplicated_from: sessionId, dup_title: title }).eq('id', newId)) } catch { /* sin marca */ } }
-}
-export const deleteWeek = (id: string) => done(supabase.from('program_weeks').delete().eq('id', id))
+  // Marca de «duplicada de…»; si aún no existen las columnas, la duplicación sigue valiendo
+  if (typeof newId === 'string') {
+    try {
+      // La huella se toma de la sesión nueva tal como quedó (por si la duplicación cambia el nombre)
+      const row = await ok<Session>(supabase.from('program_sessions').select('id, position, title, program_items(id, position, exercise_id, sets, reps, weight_kg, note, item_variants(id, exercise_id))').eq('id', newId).single() as never)
+      const sig = sessionSig({ ...row, program_items: [...row.program_items].sort((a, b) => a.position - b.position) })
+      await done(supabase.from('program_sessions').update({ duplicated_from: sessionId, dup_title: title, dup_sig: sig }).eq('id', newId))
+    } catch { /* sin marca */ }
+  }
+}export const deleteWeek = (id: string) => done(supabase.from('program_weeks').delete().eq('id', id))
 
 export const addSession = (weekId: string, position: number, title: string) =>
   done(supabase.from('program_sessions').insert({ week_id: weekId, position, title }))

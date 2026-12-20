@@ -510,3 +510,4 @@ a.btn { text-decoration: none; }
 .duptag { display: block; margin: 0 0 4px; font-size: 0.78rem; color: var(--brand); }
 .lastinfo { margin: 8px 0 0; font-size: 0.85rem; }
 .lasttag { margin-left: 8px; font-size: 0.7rem; font-weight: 700; color: var(--brand); background: var(--tint); border-radius: 999px; padding: 2px 8px; }
+.exthumb.zoomable { cursor: zoom-in; }

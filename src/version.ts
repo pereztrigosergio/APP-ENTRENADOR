@@ -1,11 +1,27 @@
 // Al publicar una actualización: sube APP_VERSION y añade una entrada ARRIBA en CHANGELOG.
 // El aviso de novedades sale una sola vez por dispositivo y versión.
-export const APP_VERSION = '1.30'
+export const APP_VERSION = '1.32'
 
 export type Note = { text: string; for?: 'trainer' | 'client' }
 export type Release = { version: string; date: string; notes: Note[] }
 
 export const CHANGELOG: Release[] = [
+  {
+    version: '1.32',
+    date: '20 dic 2026',
+    notes: [
+      { text: 'Las semanas que repites y las sesiones que duplicas quedan marcadas para siempre como copia. Se ve si siguen «sin cambios» o «modificadas», en el calendario y dentro de la semana.', for: 'trainer' }
+    ]
+  },
+  {
+    version: '1.31',
+    date: '20 dic 2026',
+    notes: [
+      { text: 'Toca la foto de un ejercicio (en tu biblioteca, al elegir o dentro de una sesión) para ampliarla y ver cómo se hace.', for: 'trainer' },
+      { text: 'Al editar un ejercicio, si tocas fuera de la ventana se guardan los cambios y se cierra (si no has cambiado nada, solo se cierra).', for: 'trainer' },
+      { text: 'En el calendario, cada semana que es copia de otra anterior lo indica: «Duplicada de la semana N».', for: 'trainer' }
+    ]
+  },
   {
     version: '1.30',
     date: '20 dic 2026',

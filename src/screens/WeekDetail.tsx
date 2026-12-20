@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  addSession, copyWeek, createExercise, deleteItem, deleteSession, deleteWeek, duplicateSession, renameSession,
+  addSession, copyWeekMarked, createExercise, deleteItem, deleteSession, deleteWeek, duplicateSession, renameSession,
   reorderItems, saveItem, setWeekVisible, updateExercise, updateItemFields, saveTemplate, applyTemplate, reorderSessions, clientSessions } from '../lib/api'
 import { cachedSets } from '../lib/sessionSets'
 import {
-  describeItem, formatDay, formatDoneSets, formatKg, formatSets, groupLabel, setLogged, initialPrescription, parseReps, plannedVolume, shiftWeek, weekEnd, weekLabel, todayIso,
+  describeItem, formatDay, sessionSig, weekCopyInfo, formatDoneSets, formatKg, formatSets, groupLabel, setLogged, initialPrescription, parseReps, plannedVolume, shiftWeek, weekEnd, weekLabel, todayIso,
   type Exercise, type Item, type Session, type Week
 } from '../lib/helpers'
 import { useBackNav } from '../lib/useBackNav'
@@ -105,6 +105,7 @@ export default function WeekDetail({ client, week, weeks, exercises, monthLabel,
   }
 
   const nameOf = (id: string) => exercises.find(x => x.id === id)?.name ?? '—'
+  const copyInfo = weekCopyInfo(week, weeks)
   const later = weeks.filter(w => w.starts_on > week.starts_on).sort((a, b) => a.starts_on.localeCompare(b.starts_on))
   const dupInfo = (s: Session) => {
     for (const w of weeks) { const o = w.program_sessions.find(x => x.id === s.duplicated_from); if (o) return o.title + (w.id !== week.id ? ' (sem. ' + w.week_number + ')' : '') }
@@ -249,7 +250,7 @@ export default function WeekDetail({ client, week, weeks, exercises, monthLabel,
       text: 'Se crearán ' + n + (n === 1 ? ' semana' : ' semanas') + ' en borrador: ' + dates.join(', ') + '. Las que ya existan no se tocan.',
       confirmLabel: 'Repetir',
       run: async () => {
-        const c = await copyWeek(week.id, n)
+        const c = await copyWeekMarked(client.id, week, 'semana ' + week.week_number + ' (' + weekLabel(week.starts_on, weekEnd(week.starts_on)) + ')', n)
         setInfo(c === 0 ? 'Esas semanas ya estaban programadas.' : 'Creadas ' + c + (c === 1 ? ' semana' : ' semanas') + ' en borrador.')
       }
     })
@@ -277,6 +278,7 @@ export default function WeekDetail({ client, week, weeks, exercises, monthLabel,
       <div className="repeat">
         {[1, 2, 3, 4].map(n => <button key={n} onClick={() => askCopy(n)}>+{n}</button>)}
       </div>
+      {copyInfo && <p className="duptag lastinfo">⧉ Copiada de la {copyInfo.label} · {copyInfo.changed ? 'modificada después de copiarla' : 'sin cambios desde la copia'}</p>}
       <p className="muted lastinfo">{later.length > 0 ? 'Hay ' + later.length + (later.length === 1 ? ' semana programada después' : ' semanas programadas después') + ' · la última termina el ' + formatDay(weekEnd(later[later.length - 1].starts_on)) : 'Es la última semana programada: no hay ninguna después.'}</p>
       {info && <p className="msg info" role="status" style={{ marginTop: 8 }}>{info}</p>}
       {error && <p className="msg error" role="alert" style={{ marginTop: 8 }}>{error}</p>}
@@ -303,7 +305,7 @@ export default function WeekDetail({ client, week, weeks, exercises, monthLabel,
         const isClosed = closed.includes(s.id)
         return (
           <section className={'pcard' + (sdrag && sdrag.from === sn ? ' dragging' : '') + (sdrag && sdrag.to === sn && sdrag.to < sdrag.from ? ' drop-top' : '') + (sdrag && sdrag.to === sn && sdrag.to > sdrag.from ? ' drop-bottom' : '')} key={s.id} id={'s-' + s.id}>
-            {s.duplicated_from || s.dup_title ? <small className="duptag">⧉ Duplicada de «{dupInfo(s)}»</small> : null}
+            {s.duplicated_from || s.dup_title ? <small className="duptag">⧉ Duplicada de «{dupInfo(s)}»{s.dup_sig ? (sessionSig(s) !== s.dup_sig ? ' · modificada' : ' · sin cambios') : ''}</small> : null}
             <div className="pcard-head">
               <input
                 key={s.id + s.title}
@@ -341,7 +343,7 @@ export default function WeekDetail({ client, week, weeks, exercises, monthLabel,
                       <div className="prow2-top">
                         <button className="prow2-name" onClick={() => setEditing({ item: i, sessionId: s.id })}>
                           <span className="pnum">{n + 1}</span>
-                          <ExThumb name={nameOf(i.exercise_id)} size={40} />
+                          <ExThumb name={nameOf(i.exercise_id)} size={40} zoom />
                           <span className="pmain">
                             <b>{nameOf(i.exercise_id)}</b>
                             {groupOf(i.exercise_id) && <small className="exgroup">{groupOf(i.exercise_id)}</small>}

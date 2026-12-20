@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { createWeek, listExercises, loadWeeks } from '../lib/api'
-import { formatSets, groupLabel, monthWeeks, plannedVolume, todayIso, weekEnd, weekLabel, type Exercise, type Week } from '../lib/helpers'
+import { formatSets, groupLabel, monthWeeks, plannedVolume, todayIso, weekCopyInfo, weekEnd, weekLabel, type Exercise, type Week } from '../lib/helpers'
 import WeekDetail from './WeekDetail'
 import Loading from '../components/Loading'
 import { memory } from '../lib/memory'
@@ -55,6 +55,15 @@ export default function ProgramScreen({ client, onDeep }: { client: { id: string
   const totalSets = programmed.reduce((a, c) => a + (c.week as Week).program_sessions.reduce((b, s) => b + s.program_items.reduce((d, i) => d + i.sets, 0), 0), 0)
   const today = todayIso()
   const nextNumber = Math.max(0, ...weeks.map(w => w.week_number)) + 1
+  // Una semana se considera duplicada de la anterior más cercana que tenga las mismas sesiones y los mismos ejercicios
+  const sig = (w: Week) => w.program_sessions.map(s => s.title + '|' + s.program_items.map(i => i.exercise_id).join(',')).join(';')
+  const dupOf = (w: Week): Week | null => {
+    if (!w.program_sessions.some(s => s.program_items.length > 0)) return null
+    const k = sig(w)
+    let best: Week | null = null
+    for (const o of weeks) if (o.id !== w.id && o.starts_on < w.starts_on && sig(o) === k && (!best || o.starts_on > best.starts_on)) best = o
+    return best
+  }
   const last = weeks.length > 0 ? weeks.reduce((a, b) => (b.starts_on > a.starts_on ? b : a)) : null
   const lastInMonth = last ? cal.some(c => c.week?.id === last.id) : true
 
@@ -107,6 +116,12 @@ export default function ProgramScreen({ client, onDeep }: { client: { id: string
               <span>
                 <b>{weekLabel(c.start, c.end)}{now && <span className="today" style={{ marginLeft: 8 }}>Esta semana</span>}{last && w.id === last.id && <span className="lasttag">Última</span>}</b>
                 <small>{w.program_sessions.length} {w.program_sessions.length === 1 ? 'sesión' : 'sesiones'} · {formatSets(sets)} series</small>
+                {(() => {
+                  const ci = weekCopyInfo(w, weeks)
+                  if (ci) return <small className="duptag">⧉ Copiada de la {ci.label} · {ci.changed ? 'modificada' : 'sin cambios'}</small>
+                  const d = dupOf(w)
+                  return d ? <small className="duptag">⧉ Parece copia de la semana {d.week_number} ({weekLabel(d.starts_on, weekEnd(d.starts_on))})</small> : null
+                })()}
                 {top && <small>{top}</small>}
               </span>
               <span className={'state ' + (w.visible ? 'state-done' : 'state-draft')}>{w.visible ? 'Visible ✓' : 'Borrador'}</span>

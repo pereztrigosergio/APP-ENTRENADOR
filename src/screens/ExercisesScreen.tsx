@@ -181,11 +181,11 @@ export default function ExercisesScreen() {
                   {selecting ? (
                     <label className="exitem-main pick">
                       <input type="checkbox" checked={picked.includes(x.id)} onChange={() => setPicked(p => (p.includes(x.id) ? p.filter(i => i !== x.id) : [...p, x.id]))} />
-                      <span className="withthumb"><ExThumb name={x.name} /><span>{x.name}</span></span>
+                      <span className="withthumb"><ExThumb name={x.name} zoom /><span>{x.name}</span></span>
                     </label>
                   ) : (
                   <button className="exitem-main" aria-expanded={editing === x.id} onClick={() => setEditing(editing === x.id ? null : x.id)}>
-                    <span className="withthumb"><ExThumb name={x.name} /><span>{x.name}</span></span>
+                    <span className="withthumb"><ExThumb name={x.name} zoom /><span>{x.name}</span></span>
                     {x.secondary_groups.length > 0 && <small className="muted">también: {x.secondary_groups.map(groupLabel).join(', ')}</small>}
                   </button>
                   )}

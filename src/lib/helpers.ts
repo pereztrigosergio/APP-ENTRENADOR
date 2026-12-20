@@ -61,8 +61,12 @@ export type Item = {
   note: string | null
   item_variants: Variant[]
 }
-export type Session = { id: string; position: number; title: string; duplicated_from?: string | null; dup_title?: string | null; program_items: Item[] }
-export type Week = { id: string; week_number: number; starts_on: string; visible: boolean; program_sessions: Session[] }
+export type Session = { id: string; position: number; title: string; duplicated_from?: string | null; dup_title?: string | null; dup_sig?: string | null; program_items: Item[] }
+export type Week = { id: string; week_number: number; starts_on: string; visible: boolean; copied_from?: string | null; copy_label?: string | null; copy_sig?: string | null; program_sessions: Session[] }
+
+/** Huella del contenido (para saber si una copia se ha modificado después de copiarla). */
+export const sessionSig = (s: Session) => s.title + '|' + s.program_items.map(i => [i.exercise_id, i.sets, i.reps, i.weight_kg ?? '', i.note ?? '', i.item_variants.map(v => v.exercise_id).sort().join('+')].join(':')).join(',')
+export const weekSig = (w: Week) => w.program_sessions.map(sessionSig).join(';')
 
 export const MUSCLE_GROUPS: Record<string, string> = {
   pecho: 'Pecho', dorsales: 'Dorsales', espalda_alta: 'Espalda alta', trapecio: 'Trapecios', lumbares: 'Lumbares',
@@ -593,4 +597,12 @@ export function changedPairs(sets: { item_id: string; exercise_name: string; pre
     out.push(x.prescribed_exercise + ' → ' + x.exercise_name)
   }
   return out
+}
+
+/** Si la semana es una copia marcada: de cuál y si se ha modificado desde que se copió. */
+export function weekCopyInfo(w: Week, weeks: Week[]): { label: string; changed: boolean } | null {
+  if (!w.copied_from && !w.copy_label) return null
+  const o = weeks.find(x => x.id === w.copied_from)
+  const label = o ? 'semana ' + o.week_number + ' (' + weekLabel(o.starts_on, weekEnd(o.starts_on)) + ')' : (w.copy_label ?? 'otra semana')
+  return { label, changed: !!w.copy_sig && weekSig(w) !== w.copy_sig }
 }
