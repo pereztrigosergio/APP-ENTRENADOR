@@ -4,7 +4,7 @@ import {
   reorderItems, saveItem, setWeekVisible, updateExercise, updateItemFields, saveTemplate, applyTemplate, reorderSessions, clientSessions } from '../lib/api'
 import { cachedSets } from '../lib/sessionSets'
 import {
-  describeItem, formatDoneSets, formatKg, formatSets, groupLabel, setLogged, initialPrescription, parseReps, plannedVolume, shiftWeek, weekEnd, weekLabel, todayIso,
+  describeItem, formatDay, formatDoneSets, formatKg, formatSets, groupLabel, setLogged, initialPrescription, parseReps, plannedVolume, shiftWeek, weekEnd, weekLabel, todayIso,
   type Exercise, type Item, type Session, type Week
 } from '../lib/helpers'
 import { useBackNav } from '../lib/useBackNav'
@@ -13,6 +13,7 @@ import TopBar from '../components/TopBar'
 import { showToast } from '../components/toast'
 import InlineField from '../components/InlineField'
 import ExercisePicker from './ExercisePicker'
+import ExThumb from '../components/ExThumb'
 import ItemEditor from './ItemEditor'
 import TemplatePicker from '../components/TemplatePicker'
 import { LOAD_NAME, METHOD_NAME, parseNote, repsLabel, supersetLabels } from '../lib/methods'
@@ -62,8 +63,6 @@ export default function WeekDetail({ client, week, weeks, exercises, monthLabel,
   // Lo que hizo el cliente en las semanas anteriores (las últimas sesiones con datos)
   useEffect(() => {
     let alive = true
-    const itemEx = new Map<string, string>()
-    for (const w of weeks) for (const s of w.program_sessions) for (const i of s.program_items) itemEx.set(i.id, i.exercise_id)
     clientSessions(client.id).then(async list => {
       const prev = list
         .filter(r => r.log_id && r.status !== 'new' && r.week_number < week.week_number)
@@ -73,8 +72,8 @@ export default function WeekDetail({ client, week, weeks, exercises, monthLabel,
       const out = new Map<string, DoneInfo>()
       for (const { r, sets } of loaded) {
         for (const x of [...sets].sort((a, b) => a.set_number - b.set_number)) {
-          if (!setLogged(x) || x.exercise_name.trim().toLowerCase() !== x.prescribed_exercise.trim().toLowerCase()) continue
-          const key = itemEx.get(x.item_id) ?? x.exercise_id
+          if (!setLogged(x)) continue
+          const key = x.exercise_id
           const cur = out.get(key)
           if (!cur) out.set(key, { week: r.week_number, sets: [{ reps_done: x.reps_done, weight_done: x.weight_done }] })
           else if (cur.week === r.week_number) cur.sets.push({ reps_done: x.reps_done, weight_done: x.weight_done })
@@ -106,6 +105,11 @@ export default function WeekDetail({ client, week, weeks, exercises, monthLabel,
   }
 
   const nameOf = (id: string) => exercises.find(x => x.id === id)?.name ?? '—'
+  const later = weeks.filter(w => w.starts_on > week.starts_on).sort((a, b) => a.starts_on.localeCompare(b.starts_on))
+  const dupInfo = (s: Session) => {
+    for (const w of weeks) { const o = w.program_sessions.find(x => x.id === s.duplicated_from); if (o) return o.title + (w.id !== week.id ? ' (sem. ' + w.week_number + ')' : '') }
+    return s.dup_title ?? 'otra sesión'
+  }
   const groupOf = (id: string) => { const g = exercises.find(x => x.id === id)?.muscle_group; return g ? groupLabel(g) : '' }
 
   // ---- Arrastrar sesiones desde las tres rayitas (mientras arrastras, se pliegan todas para verlas juntas) ----
@@ -273,6 +277,7 @@ export default function WeekDetail({ client, week, weeks, exercises, monthLabel,
       <div className="repeat">
         {[1, 2, 3, 4].map(n => <button key={n} onClick={() => askCopy(n)}>+{n}</button>)}
       </div>
+      <p className="muted lastinfo">{later.length > 0 ? 'Hay ' + later.length + (later.length === 1 ? ' semana programada después' : ' semanas programadas después') + ' · la última termina el ' + formatDay(weekEnd(later[later.length - 1].starts_on)) : 'Es la última semana programada: no hay ninguna después.'}</p>
       {info && <p className="msg info" role="status" style={{ marginTop: 8 }}>{info}</p>}
       {error && <p className="msg error" role="alert" style={{ marginTop: 8 }}>{error}</p>}
 
@@ -298,6 +303,7 @@ export default function WeekDetail({ client, week, weeks, exercises, monthLabel,
         const isClosed = closed.includes(s.id)
         return (
           <section className={'pcard' + (sdrag && sdrag.from === sn ? ' dragging' : '') + (sdrag && sdrag.to === sn && sdrag.to < sdrag.from ? ' drop-top' : '') + (sdrag && sdrag.to === sn && sdrag.to > sdrag.from ? ' drop-bottom' : '')} key={s.id} id={'s-' + s.id}>
+            {s.duplicated_from || s.dup_title ? <small className="duptag">⧉ Duplicada de «{dupInfo(s)}»</small> : null}
             <div className="pcard-head">
               <input
                 key={s.id + s.title}
@@ -335,6 +341,7 @@ export default function WeekDetail({ client, week, weeks, exercises, monthLabel,
                       <div className="prow2-top">
                         <button className="prow2-name" onClick={() => setEditing({ item: i, sessionId: s.id })}>
                           <span className="pnum">{n + 1}</span>
+                          <ExThumb name={nameOf(i.exercise_id)} size={40} />
                           <span className="pmain">
                             <b>{nameOf(i.exercise_id)}</b>
                             {groupOf(i.exercise_id) && <small className="exgroup">{groupOf(i.exercise_id)}</small>}
@@ -364,7 +371,7 @@ export default function WeekDetail({ client, week, weeks, exercises, monthLabel,
                 <div className="pcard-foot">
                   <button className="btn" style={{ width: '100%' }} onClick={() => setPicking(s.id)}>+ Añadir ejercicio</button>
                   <div className="actions">
-                    <button className="small" onClick={() => act(async () => { await duplicateSession(s.id); showToast('Sesión duplicada ✓') })}>Duplicar sesión</button>
+                    <button className="small" onClick={() => act(async () => { await duplicateSession(s.id, s.title); showToast('Sesión duplicada ✓') })}>Duplicar sesión</button>
                     <button className="small" onClick={() => act(async () => { await saveTemplate(s.id); showToast('Plantilla guardada ✓') })}>Guardar como plantilla</button>
                     <button className="small danger" onClick={() => setAsk({
                       title: '¿Borrar la sesión?',

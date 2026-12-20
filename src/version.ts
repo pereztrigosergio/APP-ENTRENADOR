@@ -1,11 +1,28 @@
 // Al publicar una actualización: sube APP_VERSION y añade una entrada ARRIBA en CHANGELOG.
 // El aviso de novedades sale una sola vez por dispositivo y versión.
-export const APP_VERSION = '1.28'
+export const APP_VERSION = '1.30'
 
 export type Note = { text: string; for?: 'trainer' | 'client' }
 export type Release = { version: string; date: string; notes: Note[] }
 
 export const CHANGELOG: Release[] = [
+  {
+    version: '1.30',
+    date: '20 dic 2026',
+    notes: [
+      { text: 'Fotos de los ejercicios en tu biblioteca, al elegir ejercicios y dentro de cada sesión. Toca la foto grande al editar un ejercicio para ver todas.', for: 'trainer' },
+      { text: 'Se ve cuál es la última semana programada (con botón para ir a ella) y si hay semanas después de la que tienes abierta.', for: 'trainer' },
+      { text: 'Las sesiones duplicadas llevan la marca «Duplicada de…».', for: 'trainer' },
+      { text: 'Si cambias un ejercicio, el historial de lo que hizo el cliente se mantiene con el ejercicio que de verdad hizo.', for: 'trainer' }
+    ]
+  },
+  {
+    version: '1.29',
+    date: '20 dic 2026',
+    notes: [
+      { text: 'Al editar un ejercicio de una sesión, nuevo botón «Cambiar ejercicio»: cambias el ejercicio sin quitarlo y añadir otro; se mantienen series, repeticiones, kilos y nota.', for: 'trainer' }
+    ]
+  },
   {
     version: '1.28',
     date: '20 dic 2026',

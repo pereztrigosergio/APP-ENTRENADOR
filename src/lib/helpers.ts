@@ -61,7 +61,7 @@ export type Item = {
   note: string | null
   item_variants: Variant[]
 }
-export type Session = { id: string; position: number; title: string; program_items: Item[] }
+export type Session = { id: string; position: number; title: string; duplicated_from?: string | null; dup_title?: string | null; program_items: Item[] }
 export type Week = { id: string; week_number: number; starts_on: string; visible: boolean; program_sessions: Session[] }
 
 export const MUSCLE_GROUPS: Record<string, string> = {

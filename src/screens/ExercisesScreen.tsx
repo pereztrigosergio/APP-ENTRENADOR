@@ -3,6 +3,7 @@ import { addExercises, createExercise, deleteExercise, deleteUnusedExercises, li
 import { fold, groupLabel, MUSCLE_GROUPS, type Exercise } from '../lib/helpers'
 import ConfirmDialog, { type Ask } from '../components/ConfirmDialog'
 import HowTo from '../components/HowTo'
+import ExThumb from '../components/ExThumb'
 import LibraryBrowser from '../components/LibraryBrowser'
 import { loadRefs } from '../lib/refs'
 
@@ -180,11 +181,11 @@ export default function ExercisesScreen() {
                   {selecting ? (
                     <label className="exitem-main pick">
                       <input type="checkbox" checked={picked.includes(x.id)} onChange={() => setPicked(p => (p.includes(x.id) ? p.filter(i => i !== x.id) : [...p, x.id]))} />
-                      <span>{x.name}</span>
+                      <span className="withthumb"><ExThumb name={x.name} /><span>{x.name}</span></span>
                     </label>
                   ) : (
                   <button className="exitem-main" aria-expanded={editing === x.id} onClick={() => setEditing(editing === x.id ? null : x.id)}>
-                    <span>{x.name}</span>
+                    <span className="withthumb"><ExThumb name={x.name} /><span>{x.name}</span></span>
                     {x.secondary_groups.length > 0 && <small className="muted">también: {x.secondary_groups.map(groupLabel).join(', ')}</small>}
                   </button>
                   )}

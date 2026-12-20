@@ -4,6 +4,8 @@ import type { ItemInput } from '../lib/api'
 import { useBackNav } from '../lib/useBackNav'
 import ConfirmDialog from '../components/ConfirmDialog'
 import ExercisePicker from './ExercisePicker'
+import ExThumb from '../components/ExThumb'
+import HowTo from '../components/HowTo'
 import { buildNote, LOAD_NAME, METHOD_HELP, METHOD_NAME, parseNote, repsKind, restSeconds, workSeconds, type Load, type Method, type RepsKind } from '../lib/methods'
 
 const QUICK = ['6', '8', '10', '12', '8-10', '10-12']
@@ -55,6 +57,9 @@ export default function ItemEditor({ item, exercises, context, onSave, onRemove,
   const [note, setNote] = useState(meta0.text)
   const [variants, setVariants] = useState<string[]>(item.item_variants.map(v => v.exercise_id))
   const [picking, setPicking] = useState(false)
+  const [exId, setExId] = useState(item.exercise_id)
+  const [swapping, setSwapping] = useState(false)
+  const [how, setHow] = useState(false)
   const [discard, setDiscard] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -65,11 +70,11 @@ export default function ItemEditor({ item, exercises, context, onSave, onRemove,
   const showKg = load === 'kg' || load === 'bwplus'
 
   const dirty = sets !== start.current.sets || repsValue !== item.reps || (showKg ? weight : '') !== start.current.weight
-    || (noteValue ?? '') !== (item.note ?? '') || [...variants].sort().join() !== start.current.variants
+    || (noteValue ?? '') !== (item.note ?? '') || [...variants].sort().join() !== start.current.variants || exId !== item.exercise_id
   const close = () => { if (dirty && !busy) setDiscard(true); else onCancel() }
   useBackNav(close)
 
-  const ex = exercises.find(x => x.id === item.exercise_id)
+  const ex = exercises.find(x => x.id === exId)
   const nameOf = (id: string) => exercises.find(x => x.id === id)?.name ?? '—'
 
   async function save() {
@@ -82,7 +87,7 @@ export default function ItemEditor({ item, exercises, context, onSave, onRemove,
     if (w !== null && (Number.isNaN(w) || w < 0 || w > 999)) return setError('Los kilos no son válidos')
     setBusy(true)
     try {
-      await onSave({ exercise_id: item.exercise_id, sets: nSets, reps: cleanReps, weight_kg: w, note: noteValue, variant_ids: variants })
+      await onSave({ exercise_id: exId, sets: nSets, reps: cleanReps, weight_kg: w, note: noteValue, variant_ids: variants })
     } catch (e) {
       setError((e as Error).message)
       setBusy(false)
@@ -99,9 +104,14 @@ export default function ItemEditor({ item, exercises, context, onSave, onRemove,
         </div>
         {context && <p className="eyebrow">{context}</p>}
         <div className="editor">
-          <div>
+          <div className="withthumb" style={{ alignItems: 'flex-start' }}>
+            <button type="button" className="thumbbtn" aria-label="Ver fotos del ejercicio" onClick={() => setHow(true)}><ExThumb name={ex?.name ?? ''} size={72} /></button>
+            <div>
             <h2 className="weektitle" style={{ margin: 0 }}>{ex?.name ?? 'Ejercicio'}</h2>
             {ex?.muscle_group && <p className="muted small-text" style={{ margin: 0 }}>{groupLabel(ex.muscle_group)}</p>}
+            <button type="button" className="dashed" style={{ marginTop: 8 }} onClick={() => setSwapping(true)}>Cambiar ejercicio</button>
+            {exId !== item.exercise_id && <p className="muted small-text" style={{ margin: '6px 0 0' }}>Antes: {nameOf(item.exercise_id)}. Se mantienen series, repeticiones y nota; pulsa Guardar.</p>}
+            </div>
           </div>
           <Stepper label={kind === 'interval' ? 'Rondas' : 'Series'} value={sets} mode="numeric" onChange={setSets} onStep={d => setSets(stepValue(sets, d, 1, { min: 1, max: 20 }))} />
           <div>
@@ -181,9 +191,15 @@ export default function ItemEditor({ item, exercises, context, onSave, onRemove,
         </div>
       </div>
       {picking && (
-        <ExercisePicker title="Variantes" exercises={exercises} exclude={[item.exercise_id]} initial={variants}
+        <ExercisePicker title="Variantes" exercises={exercises} exclude={[exId]} initial={variants}
           confirmLabel={n => 'Listo (' + n + ')'} onCancel={() => setPicking(false)} onCreate={onCreateExercise}
           onDone={ids => { setVariants(ids); setPicking(false) }} />
+      )}
+      {how && <HowTo name={ex?.name ?? ''} onClose={() => setHow(false)} />}
+      {swapping && (
+        <ExercisePicker title="Cambiar ejercicio" exercises={exercises} exclude={[exId]} single
+          confirmLabel={n => (n > 0 ? 'Elegir este' : 'Elige uno')} onCancel={() => setSwapping(false)} onCreate={onCreateExercise}
+          onDone={ids => { if (ids[0]) { setExId(ids[0]); setVariants(v => v.filter(x => x !== ids[0])) } setSwapping(false) }} />
       )}
       {discard && (
         <ConfirmDialog

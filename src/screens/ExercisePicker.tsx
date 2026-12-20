@@ -1,19 +1,21 @@
 import { useState } from 'react'
 import { fold, groupLabel, MUSCLE_GROUPS, type Exercise } from '../lib/helpers'
 import { useBackNav } from '../lib/useBackNav'
+import ExThumb from '../components/ExThumb'
 
 type Props = {
   title: string
   exercises: Exercise[]
   exclude?: string[]
   initial?: string[]
+  single?: boolean
   confirmLabel: (n: number) => string
   onDone: (ids: string[]) => void
   onCancel: () => void
   onCreate: (name: string, group: string | null) => Promise<Exercise>
 }
 
-export default function ExercisePicker({ title, exercises, exclude = [], initial = [], confirmLabel, onDone, onCancel, onCreate }: Props) {
+export default function ExercisePicker({ title, exercises, exclude = [], initial = [], single = false, confirmLabel, onDone, onCancel, onCreate }: Props) {
   const [q, setQ] = useState('')
   const [group, setGroup] = useState('')
   const [selected, setSelected] = useState<string[]>(initial)
@@ -24,7 +26,7 @@ export default function ExercisePicker({ title, exercises, exclude = [], initial
   useBackNav(onCancel)
 
   const list = exercises.filter(x => !exclude.includes(x.id) && fold(x.name).includes(fold(q)) && (group === '' || x.muscle_group === group))
-  const toggle = (id: string) => setSelected(s => (s.includes(id) ? s.filter(x => x !== id) : [...s, id]))
+  const toggle = (id: string) => setSelected(s => (single ? [id] : s.includes(id) ? s.filter(x => x !== id) : [...s, id]))
 
   async function create() {
     setError(null)
@@ -59,9 +61,12 @@ export default function ExercisePicker({ title, exercises, exclude = [], initial
           const on = selected.includes(x.id)
           return (
             <button className="pickrow" key={x.id} aria-pressed={on} onClick={() => toggle(x.id)}>
-              <span>
+              <span className="withthumb">
+                <ExThumb name={x.name} />
+                <span>
                 <b>{x.name}</b>
                 <small>{x.muscle_group ? groupLabel(x.muscle_group) : 'Sin grupo'}{x.secondary_groups.length > 0 && ' · también: ' + x.secondary_groups.map(groupLabel).join(', ')}</small>
+                </span>
               </span>
               <span className={'tick' + (on ? ' on' : '')} aria-hidden="true">
                 {on && <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5 9-10" /></svg>}

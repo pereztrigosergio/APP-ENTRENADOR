@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { createWeek, listExercises, loadWeeks } from '../lib/api'
-import { formatSets, groupLabel, monthWeeks, plannedVolume, todayIso, weekLabel, type Exercise, type Week } from '../lib/helpers'
+import { formatSets, groupLabel, monthWeeks, plannedVolume, todayIso, weekEnd, weekLabel, type Exercise, type Week } from '../lib/helpers'
 import WeekDetail from './WeekDetail'
 import Loading from '../components/Loading'
 import { memory } from '../lib/memory'
@@ -55,6 +55,8 @@ export default function ProgramScreen({ client, onDeep }: { client: { id: string
   const totalSets = programmed.reduce((a, c) => a + (c.week as Week).program_sessions.reduce((b, s) => b + s.program_items.reduce((d, i) => d + i.sets, 0), 0), 0)
   const today = todayIso()
   const nextNumber = Math.max(0, ...weeks.map(w => w.week_number)) + 1
+  const last = weeks.length > 0 ? weeks.reduce((a, b) => (b.starts_on > a.starts_on ? b : a)) : null
+  const lastInMonth = last ? cal.some(c => c.week?.id === last.id) : true
 
   async function program(start: string) {
     setError(null)
@@ -79,6 +81,11 @@ export default function ProgramScreen({ client, onDeep }: { client: { id: string
           <button className="iconbtn" aria-label="Mes siguiente" onClick={() => setMonth(new Date(y, m + 1, 1))}><Arrow left={false} /></button>
         </div>
       </div>
+      {last && (
+        <p className="muted lastinfo">Última semana programada: <b>semana {last.week_number}</b> ({weekLabel(last.starts_on, weekEnd(last.starts_on))}) · {last.visible ? 'visible para el cliente' : 'en borrador'}
+          {!lastInMonth && <> · <button className="small" onClick={() => { const [yy, mm] = last.starts_on.split('-').map(Number); setMonth(new Date(yy, mm - 1, 1)) }}>Ir a ella</button></>}
+        </p>
+      )}
       {error && <p className="msg error" role="alert">{error}</p>}
 
       <div className="block" style={{ marginTop: 12 }}>
@@ -98,7 +105,7 @@ export default function ProgramScreen({ client, onDeep }: { client: { id: string
           return (
             <button className={'wkcard' + (now ? ' now' : '')} key={w.id} onClick={() => setOpenId(w.id)}>
               <span>
-                <b>{weekLabel(c.start, c.end)}{now && <span className="today" style={{ marginLeft: 8 }}>Esta semana</span>}</b>
+                <b>{weekLabel(c.start, c.end)}{now && <span className="today" style={{ marginLeft: 8 }}>Esta semana</span>}{last && w.id === last.id && <span className="lasttag">Última</span>}</b>
                 <small>{w.program_sessions.length} {w.program_sessions.length === 1 ? 'sesión' : 'sesiones'} · {formatSets(sets)} series</small>
                 {top && <small>{top}</small>}
               </span>
