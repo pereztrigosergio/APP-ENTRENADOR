@@ -1,11 +1,19 @@
 // Al publicar una actualización: sube APP_VERSION y añade una entrada ARRIBA en CHANGELOG.
 // El aviso de novedades sale una sola vez por dispositivo y versión.
-export const APP_VERSION = '1.26'
+export const APP_VERSION = '1.27'
 
 export type Note = { text: string; for?: 'trainer' | 'client' }
 export type Release = { version: string; date: string; notes: Note[] }
 
 export const CHANGELOG: Release[] = [
+  {
+    version: '1.27',
+    date: '20 dic 2026',
+    notes: [
+      { text: 'Arreglado: una sesión sin fecha se abría en blanco. Ahora siempre sale la lista de ejercicios y el botón «Empezar entrenamiento».', for: 'client' },
+      { text: 'Si hay internet pero el servidor rechaza guardar, ahora se muestra el motivo real en vez de parecer un fallo de conexión.', for: 'client' }
+    ]
+  },
   {
     version: '1.26',
     date: '18 dic 2026',

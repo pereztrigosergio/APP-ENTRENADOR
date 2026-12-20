@@ -61,7 +61,7 @@ export default function SessionScreen({ session, log: initialLog, onBack }: { se
     loadLast(ids, initialLog?.id.startsWith('local-') ? undefined : initialLog?.id).then(setLast).catch(() => undefined)
     if (pend) return show(pend.rows.map(r => ({ ...toUi(r), id: r.id })), 'Este entrenamiento está guardado en el móvil y se enviará solo cuando haya conexión.')
     if (draft) return show(draft, 'Hemos recuperado tus series guardadas en el móvil.')
-    if (!initialLog || initialLog.id.startsWith('local-')) return
+    if (!initialLog || initialLog.id.startsWith('local-')) return show([])
     loadSetLogs(initialLog.id).then(saved => show(toRows(saved))).catch(fail)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session.id])
@@ -90,8 +90,9 @@ export default function SessionScreen({ session, log: initialLog, onBack }: { se
       setLog(l)
       await saveSetLogs(l.id, buildSetRows(session.items))
       setRows(toRows(await loadSetLogs(l.id)))
-    } catch {
-      // sin conexión: se entrena igualmente y se envía después
+    } catch (e) {
+      // si hay internet, se dice el motivo real; se entrena igualmente y se envía después
+      if (navigator.onLine) setMsg({ kind: 'error', text: 'No se ha podido guardar en el servidor (' + (e as Error).message + '). Puedes entrenar igual: se guardará en el móvil.' })
       setLog(l0 => l0 ? (l0.status === 'done' ? l0 : { ...l0, scheduled_date: todayIso() }) : { id: 'local-' + session.id, session_id: session.id, scheduled_date: todayIso(), status: 'planned', feeling: null, feeling_note: null })
       setRows(buildSetRows(session.items).map(r => toUi(r) as Row))
     } finally { setBusy(false) }
