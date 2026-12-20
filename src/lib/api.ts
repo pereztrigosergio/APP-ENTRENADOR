@@ -266,3 +266,6 @@ export const trainerSetExercise = (logId: string, itemId: string, exerciseId: st
   rpc<null>('trainer_set_exercise', { p_log: logId, p_item: itemId, p_exercise: exerciseId })
 
 export const trainerSetSessionDate = (logId: string, date: string) => rpc<null>('trainer_set_session_date', { p_log: logId, p_date: date })
+
+// Lo que le llega a un cliente (solo lectura, para el entrenador)
+export const clientProgramPreview = (clientId: string) => rpc<ProgWeek[]>('trainer_client_program', { p_client: clientId })

@@ -133,6 +133,7 @@ export default function TrainingScreen() {
     <>
       <h1 className="brand">Entrenos</h1>
       <p className="muted small-text" style={{ marginTop: 0 }}>Versión {APP_VERSION} · {sessions ? new Set(sessions.map(x => x.starts_on)).size + ' semanas, ' + sessions.length + ' sesiones recibidas' : 'cargando…'} · desliza hacia abajo para actualizar</p>
+      {!error && sessions && sessions.length > 0 && <button className="small" style={{ marginBottom: 8 }} onClick={() => void refreshApp()}>Actualizar (no borra nada)</button>}
       <ClientLinks onlyPending />
       {error && <p className="msg error" role="alert">{error}</p>}
       {(error || (sessions && sessions.length === 0)) && <button className="btn btn-main" onClick={() => void refreshApp()}>Actualizar</button>}

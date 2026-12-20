@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { supabase, type Profile } from '../lib/supabase'
 import ClientLinks from './ClientLinks'
 import { APP_VERSION } from '../version'
+import { refreshApp } from '../lib/refresh'
 import { downloadCsv } from '../lib/csv'
 import { exportSets, myClients, myMeasures } from '../lib/api'
 import { EXPORT_HEADER, exportRow, MEASURES, todayIso } from '../lib/helpers'
@@ -84,6 +85,7 @@ export default function ProfileScreen({ profile, onOpen, onNews }: { profile: Pr
             <span><b>Descargar mis medidas</b><small>Archivo para Excel</small></span>
           </button>
         )}
+        <button className="menurow" onClick={() => void refreshApp()}><b>Actualizar la app</b> (no borra nada)</button>
         <button className="menurow out" onClick={() => supabase.auth.signOut()}><b>Salir</b></button>
       </div>
       {exportMsg && <p className="msg info" role="status" style={{ marginTop: 12 }}>{exportMsg}</p>}

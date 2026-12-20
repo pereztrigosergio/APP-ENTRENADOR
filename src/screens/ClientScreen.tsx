@@ -9,6 +9,7 @@ import ProgramScreen from './ProgramScreen'
 import ProgressScreen from './ProgressScreen'
 import SharedData from './SharedData'
 import MeasuresView from './MeasuresView'
+import ClientPreview from './ClientPreview'
 
 type Tab = 'programa' | 'progreso' | 'datos'
 
@@ -17,6 +18,7 @@ export default function ClientScreen({ row, onBack }: { row: ClientRow; onBack: 
   const setTab = (t: Tab) => { memory.set('tab:' + row.client_id, t); setTabState(t) }
   const [ask, setAsk] = useState<Ask | null>(null)
   const [deep, setDeep] = useState(false)
+  const [preview, setPreview] = useState(false)
   const [error, setError] = useState<string | null>(null)
   useBackNav(onBack)
   const client = { id: row.client_id, name: row.name }
@@ -30,6 +32,8 @@ export default function ClientScreen({ row, onBack }: { row: ClientRow; onBack: 
 
   const tabs: [Tab, string][] = [['programa', 'Programa'], ['progreso', 'Progreso'], ['datos', 'Datos']]
 
+  if (preview) return <ClientPreview client={client} onBack={() => setPreview(false)} />
+
   return (
     <>
       {!deep && (
@@ -37,6 +41,7 @@ export default function ClientScreen({ row, onBack }: { row: ClientRow; onBack: 
           <TopBar back="Clientes" onBack={onBack} />
           <p className="eyebrow">CLIENTE</p>
           <h1 className="brand">{row.name}</h1>
+          <button className="small" style={{ marginBottom: 8 }} onClick={() => setPreview(true)}>Ver como cliente</button>
           <div className="wk">
             {tabs.map(([k, l]) => (
               <button key={k} aria-current={tab === k ? 'true' : undefined} onClick={() => setTab(k)}>{l}</button>

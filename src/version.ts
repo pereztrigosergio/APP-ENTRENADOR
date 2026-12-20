@@ -1,11 +1,19 @@
 // Al publicar una actualización: sube APP_VERSION y añade una entrada ARRIBA en CHANGELOG.
 // El aviso de novedades sale una sola vez por dispositivo y versión.
-export const APP_VERSION = '1.27'
+export const APP_VERSION = '1.28'
 
 export type Note = { text: string; for?: 'trainer' | 'client' }
 export type Release = { version: string; date: string; notes: Note[] }
 
 export const CHANGELOG: Release[] = [
+  {
+    version: '1.28',
+    date: '20 dic 2026',
+    notes: [
+      { text: 'Nuevo en cada cliente: botón «Ver como cliente». Muestra las semanas, sesiones y ejercicios que realmente le llegan (solo lectura).', for: 'trainer' },
+      { text: 'Botón «Actualizar (no borra nada)» para recargar la app sin perder entrenos ni datos.' }
+    ]
+  },
   {
     version: '1.27',
     date: '20 dic 2026',
