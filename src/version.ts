@@ -1,11 +1,18 @@
 // Al publicar una actualización: sube APP_VERSION y añade una entrada ARRIBA en CHANGELOG.
 // El aviso de novedades sale una sola vez por dispositivo y versión.
-export const APP_VERSION = '1.32'
+export const APP_VERSION = '1.33'
 
 export type Note = { text: string; for?: 'trainer' | 'client' }
 export type Release = { version: string; date: string; notes: Note[] }
 
 export const CHANGELOG: Release[] = [
+  {
+    version: '1.33',
+    date: '20 dic 2026',
+    notes: [
+      { text: '«Ver como cliente» ahora muestra la pantalla real del cliente: sus semanas y sesiones, los kilos, y al abrir una sesión, cómo la ve y cómo empieza. Puedes elegir la semana. No guarda nada.', for: 'trainer' }
+    ]
+  },
   {
     version: '1.32',
     date: '20 dic 2026',

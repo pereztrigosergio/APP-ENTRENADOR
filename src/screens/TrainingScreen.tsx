@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { myLogs, myProgram, upsertLog } from '../lib/api'
+import { clientProgramPreview, clientSessions, myLogs, myProgram, upsertLog } from '../lib/api'
 import { friendlyError } from '../lib/helpers'
 import { cacheGet, cacheSet, flushPending, pendingAsLog, pendingList } from '../lib/offline'
 import { showToast } from '../components/toast'
@@ -18,12 +18,14 @@ const Arrow = ({ left }: { left: boolean }) => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={left ? 'M15 6l-6 6 6 6' : 'M9 6l6 6-6 6'} /></svg>
 )
 
-export default function TrainingScreen() {
+type Preview = { clientId: string; name: string; onExit: () => void }
+
+export default function TrainingScreen({ preview }: { preview?: Preview } = {}) {
   const [sessions, setSessions] = useState<WS[] | null>(null)
   const [rawLogs, setLogs] = useState<SessionLog[]>([])
-  const [pendN, setPendN] = useState(() => pendingList().length)
+  const [pendN, setPendN] = useState(() => (preview ? 0 : pendingList().length))
   const [offline, setOffline] = useState(false)
-  const pends = pendingList()
+  const pends = preview ? [] : pendingList()
   const logs: SessionLog[] = [...rawLogs.filter(l => !pends.some(p => p.sessionId === l.session_id)), ...pends.map(pendingAsLog)]
   const [month, setMonth] = useState(() => { const t = new Date(); return new Date(t.getFullYear(), t.getMonth(), 1) })
   const [open, setOpen] = useState<ProgSession | null>(null)
@@ -35,6 +37,15 @@ export default function TrainingScreen() {
       setSessions(w.flatMap(x => x.sessions.map(sess => ({ ...sess, starts_on: x.starts_on }))))
       setLogs(l)
     }
+    if (preview) {
+      // Vista del entrenador: el programa y las sesiones del cliente, sin tocar nada de la copia guardada en este móvil
+      try {
+        const [w, rows] = await Promise.all([clientProgramPreview(preview.clientId), clientSessions(preview.clientId).catch(() => [])])
+        apply(w, rows.filter(r => r.log_id && r.status !== 'new').map(r => ({ id: r.log_id as string, session_id: r.session_id, scheduled_date: r.scheduled_date, status: r.status as 'planned' | 'done', feeling: r.feeling, feeling_note: r.feeling_note })))
+        setOffline(false); setError(null)
+      } catch (e) { setError(friendlyError((e as Error).message)) }
+      return
+    }
     try {
       const [w, l] = await Promise.all([myProgram(), myLogs()])
       cacheSet('program', w); cacheSet('logs', l)
@@ -43,9 +54,9 @@ export default function TrainingScreen() {
       const w = cacheGet<ProgWeek[]>('program')
       if (w && w.length > 0) { apply(w, cacheGet<SessionLog[]>('logs') ?? []); setOffline(true) } else setError(friendlyError((e as Error).message))
     }
-  }, [])
+  }, [preview?.clientId]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { void load() }, [load])
-  usePullToRefresh(() => { void refreshApp() }, open === null)
+  usePullToRefresh(() => { void refreshApp() }, open === null && !preview)
 
   const sendNow = useCallback(async () => {
     const n = await flushPending()
@@ -53,6 +64,7 @@ export default function TrainingScreen() {
     if (n > 0) { showToast('Entrenamientos enviados ✓'); void load() }
   }, [load])
   useEffect(() => {
+    if (preview) return
     const upd = () => setPendN(pendingList().length)
     const onVis = () => { if (document.visibilityState === 'visible') void sendNow() }
     window.addEventListener('entrenos:pending', upd)
@@ -65,6 +77,7 @@ export default function TrainingScreen() {
 
   async function setDate(s: WS, date: string) {
     setError(null)
+    if (preview) return setError('Vista previa: aquí no se puede cambiar el día.')
     if (date && (date < s.starts_on || date > weekEnd(s.starts_on))) return setError('Elige un día de la semana del ' + weekLabel(s.starts_on, weekEnd(s.starts_on)))
     try {
       const log = await upsertLog(s.id, { scheduled_date: date || null })
@@ -75,7 +88,7 @@ export default function TrainingScreen() {
   }
 
   if (open) {
-    return <SessionScreen session={open} log={logs.find(l => l.session_id === open.id) ?? null}
+    return <SessionScreen preview={!!preview} session={open} log={logs.find(l => l.session_id === open.id) ?? null}
       onBack={() => { setOpen(null); void load() }} />
   }
 
@@ -131,10 +144,24 @@ export default function TrainingScreen() {
 
   return (
     <>
+      {preview && (
+        <div className="msg info" role="status" style={{ marginTop: 0 }}>
+          <b>Vista previa de {preview.name}</b>: así ve el cliente su pantalla de entrenos. Nada de lo que toques aquí se guarda.{' '}
+          <button className="small" onClick={preview.onExit}>Salir</button>
+          {sessions && sessions.length > 0 && (
+            <label style={{ display: 'block', marginTop: 8 }}>Ir a la semana
+              <select value="" onChange={e => { if (e.target.value) { const [yy, mm] = e.target.value.split('-').map(Number); setMonth(new Date(yy, mm - 1, 1)) } }}>
+                <option value="">Elegir…</option>
+                {Array.from(new Set(sessions.map(x => x.starts_on))).sort().map(d => <option key={d} value={d}>{weekLabel(d, weekEnd(d))}</option>)}
+              </select>
+            </label>
+          )}
+        </div>
+      )}
       <h1 className="brand">Entrenos</h1>
       <p className="muted small-text" style={{ marginTop: 0 }}>Versión {APP_VERSION} · {sessions ? new Set(sessions.map(x => x.starts_on)).size + ' semanas, ' + sessions.length + ' sesiones recibidas' : 'cargando…'} · desliza hacia abajo para actualizar</p>
-      {!error && sessions && sessions.length > 0 && <button className="small" style={{ marginBottom: 8 }} onClick={() => void refreshApp()}>Actualizar (no borra nada)</button>}
-      <ClientLinks onlyPending />
+      {!preview && !error && sessions && sessions.length > 0 && <button className="small" style={{ marginBottom: 8 }} onClick={() => void refreshApp()}>Actualizar (no borra nada)</button>}
+      {!preview && <ClientLinks onlyPending />}
       {error && <p className="msg error" role="alert">{error}</p>}
       {(error || (sessions && sessions.length === 0)) && <button className="btn btn-main" onClick={() => void refreshApp()}>Actualizar</button>}
       {sessions === null && !error && <Loading />}

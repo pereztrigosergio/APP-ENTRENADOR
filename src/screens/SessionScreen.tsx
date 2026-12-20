@@ -23,11 +23,11 @@ const Chevron = ({ up }: { up: boolean }) => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={up ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'} /></svg>
 )
 
-export default function SessionScreen({ session, log: initialLog, onBack }: { session: ProgSession; log: SessionLog | null; onBack: () => void }) {
+export default function SessionScreen({ session, log: initialLog, onBack, preview = false }: { session: ProgSession; log: SessionLog | null; onBack: () => void; preview?: boolean }) {
   const [log, setLog] = useState<SessionLog | null>(initialLog)
   const [rows, setRows] = useState<Row[] | null>(null)
   const [last, setLast] = useState<LastMap>({})
-  const [catalog, setCatalog] = useState<CatalogEx[]>(() => cacheGet<CatalogEx[]>('catalog') ?? [])
+  const [catalog, setCatalog] = useState<CatalogEx[]>(() => (preview ? [] : cacheGet<CatalogEx[]>('catalog') ?? []))
   const [chooser, setChooser] = useState<string | null>(null)
   const [how, setHow] = useState<string | null>(null)
   const [timer, setTimer] = useState<{ itemId: string; name: string; work: number; rest: number; sets: number[] } | null>(null)
@@ -45,6 +45,7 @@ export default function SessionScreen({ session, log: initialLog, onBack }: { se
   const toRows = (saved: Awaited<ReturnType<typeof loadSetLogs>>): Row[] => saved.map(x => ({ ...toUi(x), id: x.id }))
 
   useEffect(() => {
+    if (preview) return
     myCatalog().then(c => { setCatalog(c); cacheSet('catalog', c) }).catch(() => undefined)
   }, [])
 
@@ -58,6 +59,7 @@ export default function SessionScreen({ session, log: initialLog, onBack }: { se
       setOpenIds([(firstPending ?? session.items[0])?.id].filter((x): x is string => !!x))
       if (text) setMsg({ kind: 'info', text })
     }
+    if (preview) return show([])
     loadLast(ids, initialLog?.id.startsWith('local-') ? undefined : initialLog?.id).then(setLast).catch(() => undefined)
     if (pend) return show(pend.rows.map(r => ({ ...toUi(r), id: r.id })), 'Este entrenamiento está guardado en el móvil y se enviará solo cuando haya conexión.')
     if (draft) return show(draft, 'Hemos recuperado tus series guardadas en el móvil.')
@@ -73,11 +75,12 @@ export default function SessionScreen({ session, log: initialLog, onBack }: { se
     return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off) }
   }, [])
 
-  useEffect(() => { if (log && rows && rows.length > 0) writeDraft(log.id, rows) }, [log, rows])
+  useEffect(() => { if (!preview && log && rows && rows.length > 0) writeDraft(log.id, rows) }, [log, rows, preview])
 
   const leave = () => { if (log) clearDraft(log.id); onBack() }
 
   async function start() {
+    if (preview) { setRows(buildSetRows(session.items).map(r => toUi(r) as Row)); setMsg({ kind: 'info', text: 'Vista previa: así empieza el cliente. Nada de lo que hagas aquí se guarda.' }); return }
     setBusy(true); setMsg(null)
     try {
       // si la sesión ya tiene series guardadas, se enseñan tal cual: no se toca ni la fecha ni los datos
@@ -100,7 +103,7 @@ export default function SessionScreen({ session, log: initialLog, onBack }: { se
 
   /** Guarda en el servidor; si no se puede, lo deja en el móvil para enviarlo solo más tarde. Nunca falla. */
   async function commit(finished: boolean): Promise<'synced' | 'queued'> {
-    if (!log || !rows) return 'synced'
+    if (preview || !log || !rows) return 'synced'
     const p: Pending = {
       sessionId: session.id, scheduled_date: log.scheduled_date, rows: rows.map(fromUi).map(r => (r.done ? r : { ...r, reps_done: null, weight_done: null })), deleted: deleted.current,
       done: finished, wasDone: log.status === 'done', feeling, feeling_note: feelingNote.trim() || null,
@@ -211,7 +214,7 @@ export default function SessionScreen({ session, log: initialLog, onBack }: { se
   }
 
   async function removeExtra(r: Row) {
-    if (r.id) { try { await deleteSetLog(r.id) } catch { deleted.current.push(r.id) } }
+    if (r.id && !preview) { try { await deleteSetLog(r.id) } catch { deleted.current.push(r.id) } }
     setRows(rows => rows && rows.filter(x => x !== r))
   }
 

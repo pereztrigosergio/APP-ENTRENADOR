@@ -9,7 +9,8 @@ import ProgramScreen from './ProgramScreen'
 import ProgressScreen from './ProgressScreen'
 import SharedData from './SharedData'
 import MeasuresView from './MeasuresView'
-import ClientPreview from './ClientPreview'
+import TrainingScreen from './TrainingScreen'
+import SubScreen from '../components/SubScreen'
 
 type Tab = 'programa' | 'progreso' | 'datos'
 
@@ -32,7 +33,7 @@ export default function ClientScreen({ row, onBack }: { row: ClientRow; onBack: 
 
   const tabs: [Tab, string][] = [['programa', 'Programa'], ['progreso', 'Progreso'], ['datos', 'Datos']]
 
-  if (preview) return <ClientPreview client={client} onBack={() => setPreview(false)} />
+  if (preview) return <SubScreen back="Cliente" onBack={() => setPreview(false)}><TrainingScreen preview={{ clientId: client.id, name: client.name, onExit: () => setPreview(false) }} /></SubScreen>
 
   return (
     <>
