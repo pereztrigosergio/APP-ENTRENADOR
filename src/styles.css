@@ -511,3 +511,8 @@ a.btn { text-decoration: none; }
 .lastinfo { margin: 8px 0 0; font-size: 0.85rem; }
 .lasttag { margin-left: 8px; font-size: 0.7rem; font-weight: 700; color: var(--brand); background: var(--tint); border-radius: 999px; padding: 2px 8px; }
 .exthumb.zoomable { cursor: zoom-in; }
+
+.blockhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 12px 14px 4px; padding: 8px 10px; border-radius: 10px; background: var(--tint); }
+.blockhead small { display: block; opacity: 0.8; }
+.blockhead.client { display: block; margin: 14px 0 4px; font-weight: 600; }
+.prow2.inblock { border-left: 3px solid var(--brand); }

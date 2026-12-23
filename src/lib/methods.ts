@@ -1,23 +1,28 @@
 // Formas de programar un ejercicio que se guardan sin cambiar la base de datos:
 //  · tiempo e intervalos van en «reps»: «30s», «30-45s», «30s/15s» (trabajo/descanso; las series son rondas)
 //  · superserie, tipo de carga y método van al principio de la nota: «[ss:A][load:bw+][m:drop] texto»
+//  · bloque (ejercicios agrupados con la misma pauta): «[b:b1][bt:Circuito A]»
 
 export type RepsKind = 'reps' | 'time' | 'interval'
 export type Load = 'kg' | 'bw' | 'bwplus' | 'band'
 export type Method = '' | 'drop' | 'rp' | 'fallo'
-export type NoteMeta = { ss: string | null; load: Load; method: Method; text: string }
+export type NoteMeta = { ss: string | null; load: Load; method: Method; text: string; block?: string | null; blockTitle?: string }
 
 const LOAD_CODE: Record<string, Load> = { bw: 'bw', 'bw+': 'bwplus', band: 'band' }
 const LOAD_TAG: Record<Load, string> = { kg: '', bw: 'bw', bwplus: 'bw+', band: 'band' }
 const METHODS: Method[] = ['drop', 'rp', 'fallo']
 
+export const cleanBlockTitle = (t: string): string => t.replace(/[\[\]\n\r]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 30)
+
 export function parseNote(raw: string | null): NoteMeta {
   const meta: NoteMeta = { ss: null, load: 'kg', method: '', text: '' }
   let rest = raw ?? ''
   for (;;) {
-    const m = rest.match(/^\[(ss|load|m):([A-Za-z+]+)\]/)
+    const m = rest.match(/^\[(ss|load|m|b|bt):([^\]]*)\]/)
     if (!m) break
     rest = rest.slice(m[0].length)
+    if (m[1] === 'b') { if (/^[a-z0-9]{1,6}$/.test(m[2])) meta.block = m[2]; continue }
+    if (m[1] === 'bt') { meta.blockTitle = cleanBlockTitle(m[2]); continue }
     if (m[1] === 'ss' && /^[A-D]$/.test(m[2])) meta.ss = m[2]
     else if (m[1] === 'load' && LOAD_CODE[m[2]]) meta.load = LOAD_CODE[m[2]]
     else if (m[1] === 'm' && METHODS.includes(m[2] as Method)) meta.method = m[2] as Method
@@ -28,7 +33,8 @@ export function parseNote(raw: string | null): NoteMeta {
 
 export function buildNote(meta: NoteMeta): string | null {
   const tags = (meta.ss ? '[ss:' + meta.ss + ']' : '') + (meta.load !== 'kg' ? '[load:' + LOAD_TAG[meta.load] + ']' : '') + (meta.method ? '[m:' + meta.method + ']' : '')
-  const out = tags + meta.text.trim()
+  const blockTags = meta.block ? '[b:' + meta.block + ']' + (meta.blockTitle ? '[bt:' + cleanBlockTitle(meta.blockTitle) + ']' : '') : ''
+  const out = tags + blockTags + meta.text.trim()
   return out === '' ? null : out
 }
 
@@ -84,5 +90,20 @@ export function supersetLabels(items: { id: string; note: string | null }[]): Ma
     count[ss] = (count[ss] ?? 0) + 1
     out.set(i.id, ss + count[ss])
   }
+  return out
+}
+
+/** Siguiente código de bloque libre en una sesión: b1, b2… */
+export function nextBlockId(items: { note: string | null }[]): string {
+  const used = new Set(items.map(i => parseNote(i.note).block))
+  let n = 1
+  while (used.has('b' + n)) n++
+  return 'b' + n
+}
+
+/** Letra del bloque según su orden de aparición en la sesión: «Bloque A», «Bloque B»… */
+export function blockLetters(items: { note: string | null }[]): Map<string, string> {
+  const out = new Map<string, string>()
+  for (const i of items) { const b = parseNote(i.note).block; if (b && !out.has(b)) out.set(b, String.fromCharCode(65 + out.size)) }
   return out
 }

@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  addSession, copyWeekMarked, createExercise, deleteItem, deleteSession, deleteWeek, duplicateSession, renameSession,
+  addSession, copyWeekMarked, saveBlock, ungroupBlock, createExercise, deleteItem, deleteSession, deleteWeek, duplicateSession, renameSession,
   reorderItems, saveItem, setWeekVisible, updateExercise, updateItemFields, saveTemplate, applyTemplate, reorderSessions, clientSessions } from '../lib/api'
 import { cachedSets } from '../lib/sessionSets'
 import {
@@ -16,7 +16,8 @@ import ExercisePicker from './ExercisePicker'
 import ExThumb from '../components/ExThumb'
 import ItemEditor from './ItemEditor'
 import TemplatePicker from '../components/TemplatePicker'
-import { LOAD_NAME, METHOD_NAME, parseNote, repsLabel, supersetLabels } from '../lib/methods'
+import { blockLetters, describePauta, LOAD_NAME, METHOD_NAME, nextBlockId, parseNote, repsLabel, supersetLabels } from '../lib/methods'
+import BlockEditor from './BlockEditor'
 import { VolumeBars } from './VolumePanel'
 
 type Props = {
@@ -41,6 +42,7 @@ export default function WeekDetail({ client, week, weeks, exercises, monthLabel,
   const [tplOpen, setTplOpen] = useState(false)
   const [editing, setEditing] = useState<{ item: Item; sessionId: string } | null>(null)
   const [picking, setPicking] = useState<string | null>(null)
+  const [blockEd, setBlockEd] = useState<{ sessionId: string; blockId: string | null } | null>(null)
   const [closed, setClosed] = useState<string[]>([])
   const [error, setError] = useState<string | null>(null)
   const [info, setInfo] = useState<string | null>(null)
@@ -338,8 +340,17 @@ export default function WeekDetail({ client, week, weeks, exercises, monthLabel,
                   const hints = [ssl ? 'Superserie ' + ssl : '', METHOD_NAME[meta.method], meta.load !== 'kg' ? LOAD_NAME[meta.load] : '', meta.text ? 'nota' : '', i.item_variants.length > 0 ? i.item_variants.length + (i.item_variants.length === 1 ? ' variante' : ' variantes') : ''].filter(Boolean).join(' · ')
                   const dragging = drag?.sessionId === s.id
                   const cls = 'prow2' + (dragging && drag.from === n ? ' dragging' : '') + (dragging && drag.to === n && drag.to < drag.from ? ' drop-top' : '') + (dragging && drag.to === n && drag.to > drag.from ? ' drop-bottom' : '')
+                  const bLetters = blockLetters(s.program_items)
+                  const startsBlock = !!meta.block && meta.block !== (n > 0 ? parseNote(s.program_items[n - 1].note).block : null)
                   return (
-                    <div className={cls} key={i.id} ref={el => { rows.current[i.id] = el }}>
+                    <Fragment key={i.id}>
+                    {startsBlock && meta.block && (
+                      <div className="blockhead">
+                        <div><b>Bloque {bLetters.get(meta.block)}{meta.blockTitle ? ' · ' + meta.blockTitle : ''}</b><small>{describePauta(i)}</small></div>
+                        <button className="small" onClick={() => setBlockEd({ sessionId: s.id, blockId: meta.block ?? null })}>Editar bloque</button>
+                      </div>
+                    )}
+                    <div className={cls + (meta.block ? ' inblock' : '')} ref={el => { rows.current[i.id] = el }}>
                       <div className="prow2-top">
                         <button className="prow2-name" onClick={() => setEditing({ item: i, sessionId: s.id })}>
                           <span className="pnum">{n + 1}</span>
@@ -368,10 +379,12 @@ export default function WeekDetail({ client, week, weeks, exercises, monthLabel,
                         {(meta.load === 'kg' || meta.load === 'bwplus') && <InlineField label={meta.load === 'bwplus' ? 'Kg extra' : 'Kg'} mode="decimal" placeholder="—" value={i.weight_kg !== null ? String(i.weight_kg) : ''} onCommit={v => commitField(i, 'weight', v)} />}
                       </div>
                     </div>
+                    </Fragment>
                   )
                 })}
                 <div className="pcard-foot">
                   <button className="btn" style={{ width: '100%' }} onClick={() => setPicking(s.id)}>+ Añadir ejercicio</button>
+                  <button className="btn" style={{ width: '100%', marginTop: 8 }} onClick={() => setBlockEd({ sessionId: s.id, blockId: null })}>+ Añadir bloque (ejercicios con la misma pauta)</button>
                   <div className="actions">
                     <button className="small" onClick={() => act(async () => { await duplicateSession(s.id, s.title); showToast('Sesión duplicada ✓') })}>Duplicar sesión</button>
                     <button className="small" onClick={() => act(async () => { await saveTemplate(s.id); showToast('Plantilla guardada ✓') })}>Guardar como plantilla</button>
@@ -400,6 +413,17 @@ export default function WeekDetail({ client, week, weeks, exercises, monthLabel,
         confirmLabel: 'Borrar semana', danger: true, run: () => deleteWeek(week.id)
       })}>Borrar esta semana</button>
 
+      {blockEd && (() => {
+        const bs = week.program_sessions.find(x => x.id === blockEd.sessionId)
+        if (!bs) return null
+        const bid = blockEd.blockId ?? nextBlockId(bs.program_items)
+        const members = blockEd.blockId ? bs.program_items.filter(i => parseNote(i.note).block === bid) : []
+        return (
+          <BlockEditor exercises={exercises} members={members} onCreateExercise={createEx} onCancel={() => setBlockEd(null)}
+            onSave={async (p, ids) => { await saveBlock(bs.program_items, bs.id, bid, p, ids); setBlockEd(null); await reload() }}
+            onUngroup={blockEd.blockId ? () => { setBlockEd(null); void act(() => ungroupBlock(bs.program_items, bid)) } : undefined} />
+        )
+      })()}
       {pickSession && (
         <ExercisePicker title="Añadir ejercicio" exercises={exercises} confirmLabel={n => 'Añadir (' + n + ')'}
           onCancel={() => setPicking(null)} onCreate={createEx} onDone={ids => void addItems(pickSession, ids)} />

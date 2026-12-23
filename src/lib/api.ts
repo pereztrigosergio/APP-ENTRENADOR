@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { buildNote, parseNote, type Load } from './methods'
 import { friendlyError, sessionSig, weekSig, type ClientRow, type Details, type RequestRow } from './helpers'
 
 async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
@@ -8,7 +9,13 @@ async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
 }
 
 export const requestClient = (publicId: string) => rpc<void>('request_client', { p_public_id: publicId })
-export const myClients = () => rpc<ClientRow[]>('my_clients')
+// Tu zona personal («Yo») usa un vínculo contigo mismo; no cuenta como cliente en ninguna lista
+export const myClients = async () => {
+  const [rows, me] = await Promise.all([rpc<ClientRow[]>('my_clients'), supabase.auth.getSession()])
+  const id = me.data.session?.user.id
+  return rows.filter(r => r.client_id !== id)
+}
+export const ensureSelfClient = () => rpc<void>('ensure_self_client')
 export const myPendingRequests = () => rpc<RequestRow[]>('my_pending_requests')
 export const myTrainer = async () => (await rpc<RequestRow[]>('my_trainer'))[0] ?? null
 export const respondRequest = (linkId: string, accept: boolean) =>
@@ -128,7 +135,7 @@ export type ItemInput = {
   variant_ids: string[]
 }
 
-export async function saveItem(sessionId: string, position: number, input: ItemInput, existing: Item | null): Promise<void> {
+export async function saveItem(sessionId: string, position: number, input: ItemInput, existing: Item | null): Promise<string> {
   const { variant_ids, ...fields } = input
   let itemId: string
   if (existing) {
@@ -144,6 +151,7 @@ export async function saveItem(sessionId: string, position: number, input: ItemI
   if (variant_ids.length > 0) {
     await done(supabase.from('item_variants').insert(variant_ids.map(exercise_id => ({ item_id: itemId, exercise_id }))))
   }
+  return itemId
 }
 
 export const deleteItem = (id: string) => done(supabase.from('program_items').delete().eq('id', id))
@@ -259,7 +267,7 @@ export async function exportSets(clientId: string | null): Promise<ExportRow[]> 
   return all
 }
 
-export const updateItemFields = (id: string, patch: { sets?: number; reps?: string; weight_kg?: number | null }) =>
+export const updateItemFields = (id: string, patch: { sets?: number; reps?: string; weight_kg?: number | null; note?: string | null }) =>
   done(supabase.from('program_items').update(patch).eq('id', id))
 
 export type Overview = { client_id: string; name: string; week_total: number; week_done: number; done_today: boolean; last_done: string | null }
@@ -292,3 +300,40 @@ export const trainerSetSessionDate = (logId: string, date: string) => rpc<null>(
 
 // Lo que le llega a un cliente (solo lectura, para el entrenador)
 export const clientProgramPreview = (clientId: string) => rpc<ProgWeek[]>('trainer_client_program', { p_client: clientId })
+
+// ---------- Bloques: ejercicios agrupados con la misma pauta (se guardan en la nota de cada ejercicio) ----------
+export type BlockParams = { title: string; sets: number; reps: string; load: Load; weight_kg: number | null }
+
+/** Crea o actualiza un bloque: aplica la pauta a todos sus ejercicios y añade los nuevos justo detrás del último. */
+export async function saveBlock(sessionItems: Item[], sessionId: string, blockId: string, p: BlockParams, newExerciseIds: string[]): Promise<void> {
+  const members = sessionItems.filter(i => parseNote(i.note).block === blockId)
+  for (const i of members) {
+    const m = parseNote(i.note)
+    await done(supabase.from('program_items').update({
+      sets: p.sets, reps: p.reps, weight_kg: p.weight_kg,
+      note: buildNote({ ...m, load: p.load, block: blockId, blockTitle: p.title })
+    }).eq('id', i.id))
+  }
+  if (newExerciseIds.length === 0) return
+  let pos = sessionItems.reduce((a, i) => Math.max(a, i.position), 0)
+  const newIds: string[] = []
+  for (const ex of newExerciseIds) {
+    pos += 1
+    newIds.push(await saveItem(sessionId, pos, {
+      exercise_id: ex, sets: p.sets, reps: p.reps, weight_kg: p.weight_kg, variant_ids: [],
+      note: buildNote({ ss: null, load: p.load, method: '', text: '', block: blockId, blockTitle: p.title })
+    }, null))
+  }
+  // Los nuevos van justo después del último ejercicio del bloque
+  const order = [...sessionItems].sort((a, b) => a.position - b.position).map(i => i.id)
+  const lastMember = members.length > 0 ? order.indexOf(members[members.length - 1].id) : order.length - 1
+  order.splice(lastMember + 1, 0, ...newIds)
+  await reorderItems(order)
+}
+
+/** Deshace el bloque: los ejercicios se quedan con su pauta pero sin agrupar. */
+export async function ungroupBlock(sessionItems: Item[], blockId: string): Promise<void> {
+  for (const i of sessionItems.filter(x => parseNote(x.note).block === blockId)) {
+    await done(supabase.from('program_items').update({ note: buildNote({ ...parseNote(i.note), block: null, blockTitle: '' }) }).eq('id', i.id))
+  }
+}

@@ -14,6 +14,7 @@ import Loading from '../components/Loading'
 import { APP_VERSION } from '../version'
 import ClientScreen from './ClientScreen'
 import TrainingScreen from './TrainingScreen'
+import SelfScreen from './SelfScreen'
 
 const ICONS: Record<string, string> = {
   clientes: 'M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M10 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM21 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
@@ -21,10 +22,11 @@ const ICONS: Record<string, string> = {
   perfil: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1',
   inicio: 'M3 11l9-8 9 8M5 10v10h14V10',
   entrenos: 'M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM3 9h18M8 2v4M16 2v4',
+  yo: 'M6 6v12M18 6v12M3 9v6M21 9v6M6 12h12',
   datos: 'M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 8h8M8 12h8M8 16h5'
 }
 
-type Tab = 'clientes' | 'entrenos' | 'perfil'
+type Tab = 'clientes' | 'entrenos' | 'yo' | 'perfil'
 type Sub = 'ejercicios' | 'datos' | 'progreso'
 
 export default function Home({ userId }: { userId: string }) {
@@ -61,7 +63,7 @@ export default function Home({ userId }: { userId: string }) {
 
   const trainer = profile.role === 'trainer'
   const tabs: [Tab, string][] = trainer
-    ? [['clientes', 'Clientes'], ['perfil', 'Perfil']]
+    ? [['clientes', 'Clientes'], ['yo', 'Yo'], ['perfil', 'Perfil']]
     : [['entrenos', 'Entrenos'], ['perfil', 'Perfil']]
   const active: Tab = tab ?? tabs[0][0]
 
@@ -80,6 +82,7 @@ export default function Home({ userId }: { userId: string }) {
             {active === 'clientes' && !program && <ClientsScreen onOpen={setProgram} />}
             {active === 'clientes' && program && <ClientScreen row={program} onBack={() => setProgram(null)} />}
             {active === 'entrenos' && <TrainingScreen />}
+            {active === 'yo' && <SelfScreen profile={profile} />}
           </div>
         )}
       </main>

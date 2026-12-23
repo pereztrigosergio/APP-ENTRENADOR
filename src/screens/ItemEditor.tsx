@@ -66,7 +66,7 @@ export default function ItemEditor({ item, exercises, context, onSave, onRemove,
   const start = useRef({ sets: String(item.sets), weight: item.weight_kg !== null ? String(item.weight_kg) : '', variants: item.item_variants.map(v => v.exercise_id).sort().join() })
 
   const repsValue = kind === 'reps' ? reps : kind === 'time' ? secs.trim().replace(/s$/i, '') + 's' : work.trim() + 's/' + (rest.trim() === '' ? '0' : rest.trim()) + 's'
-  const noteValue = buildNote({ ss, load, method, text: note })
+  const noteValue = buildNote({ ss, load, method, text: note, block: meta0.block, blockTitle: meta0.blockTitle })
   const showKg = load === 'kg' || load === 'bwplus'
 
   const dirty = sets !== start.current.sets || repsValue !== item.reps || (showKg ? weight : '') !== start.current.weight

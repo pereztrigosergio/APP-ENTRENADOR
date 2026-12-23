@@ -1,11 +1,33 @@
 // Al publicar una actualización: sube APP_VERSION y añade una entrada ARRIBA en CHANGELOG.
 // El aviso de novedades sale una sola vez por dispositivo y versión.
-export const APP_VERSION = '1.33'
+export const APP_VERSION = '1.36'
 
 export type Note = { text: string; for?: 'trainer' | 'client' }
 export type Release = { version: string; date: string; notes: Note[] }
 
 export const CHANGELOG: Release[] = [
+  {
+    version: '1.36',
+    date: '23 dic 2026',
+    notes: [
+      { text: 'Nueva pestaña «Yo»: te programas tus semanas y sesiones (con bloques, plantillas y todo) y entrenas como un cliente, con tu progreso. No cuenta como cliente y no aparece en tu lista de clientes.', for: 'trainer' }
+    ]
+  },
+  {
+    version: '1.35',
+    date: '22 dic 2026',
+    notes: [
+      { text: 'Programar por bloques: en cada sesión, «+ Añadir bloque». Eliges la pauta una vez (series o rondas, tiempo o repeticiones, carga) y los ejercicios del bloque la comparten. Puedes editar la pauta de todo el bloque a la vez, añadir ejercicios y deshacerlo.', for: 'trainer' },
+      { text: 'Las sesiones con bloques muestran al cliente cada bloque con su pauta.', for: 'client' }
+    ]
+  },
+  {
+    version: '1.34',
+    date: '22 dic 2026',
+    notes: [
+      { text: 'Biblioteca con fotos: añadidos McGill Curl-Up, Bird-Dog, halos con kettlebell, leñadores, paseo del granjero unilateral, elevaciones de pelvis en paralelas y crunch colgado. Plancha lateral y paseo del granjero ya estaban.', for: 'trainer' }
+    ]
+  },
   {
     version: '1.33',
     date: '20 dic 2026',

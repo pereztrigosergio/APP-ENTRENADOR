@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildNote, describePauta, describeReps, parseNote, repsKind, restSeconds, supersetLabels, workSeconds } from './methods'
+import { blockLetters, buildNote, cleanBlockTitle, describePauta, describeReps, nextBlockId, parseNote, repsKind, restSeconds, supersetLabels, workSeconds } from './methods'
 import { parseReps } from './helpers'
 
 describe('notas con etiquetas', () => {
@@ -41,5 +41,29 @@ describe('superseries', () => {
   it('numera A1, A2, B1', () => {
     const m = supersetLabels([{ id: 'a', note: '[ss:A]' }, { id: 'b', note: null }, { id: 'c', note: '[ss:A]x' }, { id: 'd', note: '[ss:B]' }])
     expect([...m.entries()]).toEqual([['a', 'A1'], ['c', 'A2'], ['d', 'B1']])
+  })
+})
+
+describe('bloques', () => {
+  it('guarda y recupera el bloque junto al resto de marcas', () => {
+    const note = buildNote({ ss: null, load: 'bw', method: '', text: 'ojo con la espalda', block: 'b2', blockTitle: 'Circuito de core' })
+    expect(note).toBe('[load:bw][b:b2][bt:Circuito de core]ojo con la espalda')
+    const m = parseNote(note)
+    expect(m).toMatchObject({ block: 'b2', blockTitle: 'Circuito de core', load: 'bw', text: 'ojo con la espalda' })
+  })
+  it('las notas antiguas siguen igual', () => {
+    expect(parseNote('[ss:A][m:drop] texto')).toMatchObject({ ss: 'A', method: 'drop', text: 'texto' })
+    expect(parseNote('[ss:A][m:drop] texto').block ?? null).toBeNull()
+    expect(buildNote({ ss: 'A', load: 'kg', method: 'drop', text: 'texto' })).toBe('[ss:A][m:drop]texto')
+  })
+  it('quita los corchetes del nombre', () => {
+    expect(cleanBlockTitle('  A [x]\nB ')).toBe('A x B')
+  })
+  it('elige el siguiente código libre y la letra por orden', () => {
+    const items = [{ note: '[b:b1]' }, { note: null }, { note: '[b:b3][bt:X]' }, { note: '[b:b1]' }]
+    expect(nextBlockId(items)).toBe('b2')
+    const l = blockLetters(items)
+    expect(l.get('b1')).toBe('A')
+    expect(l.get('b3')).toBe('B')
   })
 })

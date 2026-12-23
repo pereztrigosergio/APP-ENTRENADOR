@@ -14,7 +14,7 @@ import SubScreen from '../components/SubScreen'
 
 type Tab = 'programa' | 'progreso' | 'datos'
 
-export default function ClientScreen({ row, onBack }: { row: ClientRow; onBack: () => void }) {
+export default function ClientScreen({ row, onBack, self = false }: { row: ClientRow; onBack: () => void; self?: boolean }) {
   const [tab, setTabState] = useState<Tab>(() => (memory.get('tab:' + row.client_id) as Tab) ?? 'programa')
   const setTab = (t: Tab) => { memory.set('tab:' + row.client_id, t); setTabState(t) }
   const [ask, setAsk] = useState<Ask | null>(null)
@@ -31,7 +31,8 @@ export default function ClientScreen({ row, onBack }: { row: ClientRow; onBack: 
     try { await current.run(); onBack() } catch (e) { setError((e as Error).message) }
   }
 
-  const tabs: [Tab, string][] = [['programa', 'Programa'], ['progreso', 'Progreso'], ['datos', 'Datos']]
+  const tabs: [Tab, string][] = self ? [['programa', 'Programa'], ['progreso', 'Progreso']] : [['programa', 'Programa'], ['progreso', 'Progreso'], ['datos', 'Datos']]
+  const shown: Tab = self && tab === 'datos' ? 'programa' : tab
 
   if (preview) return <SubScreen back="Cliente" onBack={() => setPreview(false)}><TrainingScreen preview={{ clientId: client.id, name: client.name, onExit: () => setPreview(false) }} /></SubScreen>
 
@@ -39,21 +40,21 @@ export default function ClientScreen({ row, onBack }: { row: ClientRow; onBack: 
     <>
       {!deep && (
         <>
-          <TopBar back="Clientes" onBack={onBack} />
-          <p className="eyebrow">CLIENTE</p>
+          <TopBar back={self ? 'Entrenar' : 'Clientes'} onBack={onBack} />
+          <p className="eyebrow">{self ? 'MI PROGRAMACIÓN' : 'CLIENTE'}</p>
           <h1 className="brand">{row.name}</h1>
-          <button className="small" style={{ marginBottom: 8 }} onClick={() => setPreview(true)}>Ver como cliente</button>
+          {!self && <button className="small" style={{ marginBottom: 8 }} onClick={() => setPreview(true)}>Ver como cliente</button>}
           <div className="wk">
             {tabs.map(([k, l]) => (
-              <button key={k} aria-current={tab === k ? 'true' : undefined} onClick={() => setTab(k)}>{l}</button>
+              <button key={k} aria-current={shown === k ? 'true' : undefined} onClick={() => setTab(k)}>{l}</button>
             ))}
           </div>
           <div style={{ height: 16 }} />
         </>
       )}
-      {tab === 'programa' && <ProgramScreen client={client} onBack={onBack} embedded onDeep={setDeep} />}
-      {tab === 'progreso' && <ProgressScreen client={client} onDeep={setDeep} />}
-      {tab === 'datos' && (
+      {shown === 'programa' && <ProgramScreen client={client} onBack={onBack} embedded onDeep={setDeep} />}
+      {shown === 'progreso' && <ProgressScreen client={client} onDeep={setDeep} />}
+      {shown === 'datos' && (
         <>
           <div className="ficha-head">
             <span className="avatar" aria-hidden="true">{row.name.trim().charAt(0).toUpperCase()}</span>

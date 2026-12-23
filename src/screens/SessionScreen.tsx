@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { useBackNav } from '../lib/useBackNav'
 import { showToast } from '../components/toast'
 import { deleteSetLog, loadLast, loadSetLogs, myCatalog, saveSetLogs, upsertLog, type CatalogEx } from '../lib/api'
@@ -7,7 +7,7 @@ import ExerciseChooser from '../components/ExerciseChooser'
 import HowTo from '../components/HowTo'
 import ItemBoundary from '../components/ItemBoundary'
 import TimerOverlay from '../components/TimerOverlay'
-import { describePauta, METHOD_HELP, METHOD_NAME, parseNote, repsKind, restSeconds, supersetLabels, workSeconds } from '../lib/methods'
+import { blockLetters, describePauta, METHOD_HELP, METHOD_NAME, parseNote, repsKind, restSeconds, supersetLabels, workSeconds } from '../lib/methods'
 import {
   buildSetRows, describeLast, FEELINGS, firstNumber, groupLabel, fromUi, toUi, todayIso,
   type LastMap, type ProgSession, type SessionLog, type UiRow
@@ -221,6 +221,14 @@ export default function SessionScreen({ session, log: initialLog, onBack, previe
   const isDone = log?.status === 'done'
   const started = rows !== null && rows.length > 0
 
+  const bLetters = blockLetters(session.items)
+  const blockHead = (idx: number) => {
+    const m = parseNote(session.items[idx].note)
+    const prev = idx > 0 ? parseNote(session.items[idx - 1].note).block : null
+    if (!m.block || m.block === prev) return null
+    return <p className="blockhead client">Bloque {bLetters.get(m.block)}{m.blockTitle ? ' · ' + m.blockTitle : ''} · {describePauta(session.items[idx])}</p>
+  }
+
   return (
     <div className="sv">
       <div className="sv-inner">
@@ -250,19 +258,22 @@ export default function SessionScreen({ session, log: initialLog, onBack, previe
 
         {rows !== null && !started && (
           <div className="ex-info" style={{ paddingTop: 16 }}>
-            {session.items.map(i => (
-              <div className="srow" style={{ margin: 0, padding: 0, minHeight: 56 }} key={i.id}>
-                <div>
-                  <div className="ex-name">{i.exercise_name}</div>
-                  <div className="ex-meta">{i.sets} × {i.reps}{i.weight_kg !== null ? ' · ' + i.weight_kg + ' kg' : ''}</div>
+            {session.items.map((i, idx) => (
+              <Fragment key={i.id}>
+                {blockHead(idx)}
+                <div className="srow" style={{ margin: 0, padding: 0, minHeight: 56 }}>
+                  <div>
+                    <div className="ex-name">{i.exercise_name}</div>
+                    <div className="ex-meta">{i.sets} × {i.reps}{i.weight_kg !== null ? ' · ' + i.weight_kg + ' kg' : ''}</div>
+                  </div>
                 </div>
-              </div>
+              </Fragment>
             ))}
             <button className="btn btn-main" style={{ height: 48 }} disabled={busy} onClick={start}>Empezar entrenamiento</button>
           </div>
         )}
 
-        {started && !finishing && session.items.map(item => {
+        {started && !finishing && session.items.map((item, idx) => {
           const itemRows = rows!.filter(r => r.item_id === item.id)
           const chosen = itemRows[0]?.exercise_id ?? item.exercise_id
           const options = [{ exercise_id: item.exercise_id, name: item.exercise_name }, ...item.variants]
@@ -278,7 +289,9 @@ export default function SessionScreen({ session, log: initialLog, onBack, previe
           const ssl = supersetLabels(session.items).get(item.id)
           const showKg = meta.load === 'kg' || meta.load === 'bwplus'
           return (
-            <ItemBoundary key={item.id} name={name}>
+            <Fragment key={item.id}>
+            {blockHead(idx)}
+            <ItemBoundary name={name}>
             <section className="ex">
               <button className="ex-head" aria-expanded={isOpen} onClick={() => setOpenIds(ids => (ids.includes(item.id) ? ids.filter(x => x !== item.id) : [...ids, item.id]))}>
                 <span>
@@ -339,6 +352,7 @@ export default function SessionScreen({ session, log: initialLog, onBack, previe
               )}
             </section>
             </ItemBoundary>
+            </Fragment>
           )
         })}
 

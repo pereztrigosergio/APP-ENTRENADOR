@@ -90,6 +90,7 @@ export default function ProfileScreen({ profile, onOpen, onNews }: { profile: Pr
       </div>
       {exportMsg && <p className="msg info" role="status" style={{ marginTop: 12 }}>{exportMsg}</p>}
       <p className="hint" style={{ textAlign: 'center', marginTop: 24 }}>
+        Fotos de ejercicios: <a href="https://github.com/yuhonas/free-exercise-db" rel="nofollow noreferrer" target="_blank">free-exercise-db</a> y datos de ejercicios por <a href="https://repdb.co" rel="nofollow noreferrer" target="_blank">RepDB (repdb.co)</a>.<br />
         Versión {APP_VERSION} · <button className="link" style={{ margin: 0 }} onClick={onNews}>Ver novedades</button>
       </p>
     </>
