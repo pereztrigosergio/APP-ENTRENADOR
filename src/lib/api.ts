@@ -1,5 +1,6 @@
 import { supabase } from './supabase'
 import { buildNote, parseNote, type Load } from './methods'
+import type { Payment, PayGroup } from './payments'
 import { friendlyError, sessionSig, weekSig, type ClientRow, type Details, type RequestRow } from './helpers'
 
 async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
@@ -337,3 +338,27 @@ export async function ungroupBlock(sessionItems: Item[], blockId: string): Promi
     await done(supabase.from('program_items').update({ note: buildNote({ ...parseNote(i.note), block: null, blockTitle: '' }) }).eq('id', i.id))
   }
 }
+
+// ---------- Pagos (solo para apuntar quién ha pagado) ----------
+export async function loadPayments(): Promise<Payment[]> {
+  const rows = await ok<(Omit<Payment, 'amount'> & { amount: number | string })[]>(
+    supabase.from('payments').select('id, client_id, group_id, paid_on, amount, period, note').order('paid_on', { ascending: false }).limit(1000))
+  return rows.map(r => ({ ...r, amount: Number(r.amount) }))
+}
+export const addPayment = (p: { client_id: string | null; group_id: string | null; paid_on: string; amount: number; period: string; note: string }) =>
+  done(supabase.from('payments').insert(p))
+export const deletePayment = (id: string) => done(supabase.from('payments').delete().eq('id', id))
+
+export async function loadPayGroups(): Promise<PayGroup[]> {
+  const rows = await ok<{ id: string; name: string; payment_group_members: { client_id: string }[] }[]>(
+    supabase.from('payment_groups').select('id, name, payment_group_members(client_id)').order('created_at'))
+  return rows.map(r => ({ id: r.id, name: r.name, members: r.payment_group_members.map(m => m.client_id) }))
+}
+export async function savePayGroup(id: string | null, name: string, clientIds: string[]): Promise<void> {
+  let gid = id
+  if (gid) await done(supabase.from('payment_groups').update({ name }).eq('id', gid))
+  else gid = (await ok<{ id: string }>(supabase.from('payment_groups').insert({ name }).select('id').single())).id
+  await done(supabase.from('payment_group_members').delete().eq('group_id', gid))
+  if (clientIds.length > 0) await done(supabase.from('payment_group_members').insert(clientIds.map(client_id => ({ group_id: gid, client_id }))))
+}
+export const deletePayGroup = (id: string) => done(supabase.from('payment_groups').delete().eq('id', id))

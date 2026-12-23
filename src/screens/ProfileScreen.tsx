@@ -9,7 +9,7 @@ import { EXPORT_HEADER, exportRow, MEASURES, todayIso } from '../lib/helpers'
 
 const ROLE_LABEL = { trainer: 'Entrenador', client: 'Cliente' } as const
 
-export default function ProfileScreen({ profile, onOpen, onNews }: { profile: Profile; onOpen: (s: 'ejercicios' | 'datos' | 'progreso') => void; onNews: () => void }) {
+export default function ProfileScreen({ profile, onOpen, onNews }: { profile: Profile; onOpen: (s: 'ejercicios' | 'datos' | 'progreso' | 'pagos') => void; onNews: () => void }) {
   const trainer = profile.role === 'trainer'
   const [exporting, setExporting] = useState(false)
   const [exportMsg, setExportMsg] = useState<string | null>(null)
@@ -77,6 +77,12 @@ export default function ProfileScreen({ profile, onOpen, onNews }: { profile: Pr
           <span><b>{trainer ? 'Mis ejercicios' : 'Mis datos y medidas'}</b><small>{trainer ? 'Tu biblioteca de ejercicios' : 'Tu ficha, privacidad y medidas corporales'}</small></span>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
         </button>
+        {trainer && (
+          <button className="menurow" onClick={() => onOpen('pagos')}>
+            <span><b>Pagos</b><small>Quién te ha pagado, con fecha y cantidad</small></span>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+          </button>
+        )}
         <button className="menurow" disabled={exporting} onClick={() => exportData('sets')}>
           <span><b>{trainer ? 'Descargar datos de mis clientes' : 'Descargar mis entrenos'}</b><small>Archivo para Excel, con todo el historial</small></span>
         </button>

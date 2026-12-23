@@ -1,11 +1,18 @@
 // Al publicar una actualización: sube APP_VERSION y añade una entrada ARRIBA en CHANGELOG.
 // El aviso de novedades sale una sola vez por dispositivo y versión.
-export const APP_VERSION = '1.36'
+export const APP_VERSION = '1.37'
 
 export type Note = { text: string; for?: 'trainer' | 'client' }
 export type Release = { version: string; date: string; notes: Note[] }
 
 export const CHANGELOG: Release[] = [
+  {
+    version: '1.37',
+    date: '23 dic 2026',
+    notes: [
+      { text: 'Nuevo apartado «Pagos» (en tu Perfil): apuntas cada pago con fecha, cantidad y el mes que cubre, y ves de un vistazo quién ha pagado y quién no. Las parejas y tríos con oferta se juntan y se apunta un solo pago.', for: 'trainer' }
+    ]
+  },
   {
     version: '1.36',
     date: '23 dic 2026',

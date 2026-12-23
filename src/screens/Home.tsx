@@ -15,6 +15,7 @@ import { APP_VERSION } from '../version'
 import ClientScreen from './ClientScreen'
 import TrainingScreen from './TrainingScreen'
 import SelfScreen from './SelfScreen'
+import PaymentsScreen from './PaymentsScreen'
 
 const ICONS: Record<string, string> = {
   clientes: 'M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M10 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM21 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
@@ -27,7 +28,7 @@ const ICONS: Record<string, string> = {
 }
 
 type Tab = 'clientes' | 'entrenos' | 'yo' | 'perfil'
-type Sub = 'ejercicios' | 'datos' | 'progreso'
+type Sub = 'ejercicios' | 'datos' | 'progreso' | 'pagos'
 
 export default function Home({ userId }: { userId: string }) {
   const [profile, setProfile] = useState<Profile | null>(null)
@@ -73,6 +74,7 @@ export default function Home({ userId }: { userId: string }) {
         {sub ? (
           <SubScreen back="Perfil" onBack={() => setSub(null)}>
             {sub === 'ejercicios' && <ExercisesScreen />}
+            {sub === 'pagos' && <PaymentsScreen />}
             {sub === 'datos' && (<><MyDataScreen userId={profile.id} /><MeasuresScreen userId={profile.id} /></>)}
             {sub === 'progreso' && (<><h1 className="brand">Mi progreso</h1><ChartsPanel clientId={null} /></>)}
           </SubScreen>
